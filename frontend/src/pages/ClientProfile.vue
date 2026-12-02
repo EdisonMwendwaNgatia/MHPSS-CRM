@@ -157,16 +157,13 @@
                 <p class="mt-3 flex items-start gap-2 text-[13px] leading-[18px] text-[#5B616B]"><LockKeyhole :size="15" class="mt-px shrink-0" />Confidential survey responses are read-only after submission.</p>
                 <dl class="mt-4 grid gap-x-6 sm:grid-cols-2">
                   <div
-                    v-for="[label, value] in survey"
-                    :key="label"
+                    v-for="[question, value] in survey"
+                    :key="question"
                     class="border-t border-[#E4E6EA] py-3.5"
-                    :class="label === 'Main concerns' || label === 'Conflict or disaster exposure' ? 'sm:col-span-2' : ''"
+                    :class="['What are your main concerns?', 'Please share details about your exposure to conflict or disaster.'].includes(question) ? 'sm:col-span-2' : ''"
                   >
-                    <dt class="text-[13px] text-[#5B616B]">{{ label }}</dt>
-                    <dd class="mt-0.5 whitespace-pre-line break-words text-sm leading-5 font-medium">
-                      <span v-if="value">{{ value }}</span>
-                      <span v-else class="font-normal italic text-[#6B717B]">Not recorded</span>
-                    </dd>
+                    <dt class="text-[13px] text-[#5B616B]">{{ question }}</dt>
+                    <dd class="mt-0.5 whitespace-pre-line break-words text-sm leading-5 font-medium">{{ value }}</dd>
                   </div>
                 </dl>
               </div>
@@ -326,18 +323,37 @@ const detailGroups = computed(() => [
 const survey = computed(() => {
 	const x = s.value
 	if (!x) return []
-	if (x.consent === "Declined") return [["Consent", "Declined"], ["Reason", x.declined_reason || "Not recorded"]]
-	return [
-		["Consent", x.consent], ["Wellbeing rating", x.wellbeing_self_rating || "Not recorded"], ["Recent stress", x.stress_frequency],
-		["Main concerns", [x.main_concerns, x.main_concerns_other ? `Other: ${x.main_concerns_other}` : ""].filter(Boolean).join("; ")], ["Support available", x.support_availability], ["Coping ability", x.coping_ability],
-		["Coping behaviour rating", x.coping_behaviour], ["Other coping mechanism", x.coping_behaviour_other], ["Interested in support", yes(x.interest_in_support)],
-		["Support that would be most helpful", x.preferred_support_type], ["Willing to follow up", yes(x.willingness_for_followup)],
-		["Marital status", x.marital_status], ["Has child or children", x.has_children], ["Number of children", x.number_of_children], ["Children’s ages (years)", x.children_ages], ["Family status", x.family_status],
-		["Abandoned or neglected by family", x.family_abandonment_neglect], ["Domestic abuse victim", x.domestic_abuse_victim],
-		["Dependants", x.dependants], ["Domestic situation", x.domestic_situation],
-		["Conflict or disaster exposure", [x.conflict_exposure, x.exposure_details].filter(Boolean).join(": ")],
-		["Future goals", x.future_goals], ["Additional wellbeing or support needs", x.additional_support_needs],
+	const isAnswered = (value) => value !== undefined && value !== null && value !== ""
+	if (x.consent === "Declined") return [
+		["Consent decision", "Declined"],
+		["If you do not consent, please tell us why (optional).", x.declined_reason],
+	].filter(([, value]) => isAnswered(value))
+	const rows = [
+		["Do you consent to take part in this baseline survey?", x.consent],
+		["How would you rate your current emotional and psychological wellbeing?", x.wellbeing_self_rating],
+		["In the past two weeks, how often have you experienced significant stress, anxiety, low mood, or difficulty concentrating?", x.stress_frequency],
+		["What are your main current concerns?", [x.main_concerns, x.main_concerns_other ? `Other: ${x.main_concerns_other}` : ""].filter(Boolean).join("; ")],
+		["Do you have someone you can rely on when facing challenges?", x.support_availability],
+		["How would you rate your ability to cope with stress?", x.coping_ability],
+		["When you feel stressed or upset, which best describes how you usually cope?", x.coping_behaviour],
+		["What other coping mechanism do you use?", x.coping_behaviour_other],
+		["Would you be interested in receiving MHPSS support during the programme?", yes(x.interest_in_support)],
+		["What type of support would be most helpful to you?", x.preferred_support_type],
+		["Would you be willing to take part in voluntary follow-up during the programme?", yes(x.willingness_for_followup)],
+		["What is your current marital status?", x.marital_status],
+		["Do you have a child or children?", x.has_children],
+		["How many children do you have?", x.number_of_children],
+		["What are the ages of your children?", x.children_ages],
+		["What is your family status?", x.family_status],
+		["Have you been abandoned or neglected by your family?", x.family_abandonment_neglect],
+		["Have you been a victim of domestic abuse?", x.domestic_abuse_victim],
+		["How many people depend on you for financial or other support?", x.dependants],
+		["Would you like to describe your current home or living situation?", x.domestic_situation],
+		["Have you been affected by conflict or a disaster?", [x.conflict_exposure, x.exposure_details].filter(Boolean).join(": ")],
+		["What are your main goals, dreams, or plans for your future?", x.future_goals],
+		["Is there anything else you would like the MHPSS team to know about your wellbeing or support needs?", x.additional_support_needs],
 	]
+	return rows.filter(([, value]) => isAnswered(value))
 })
 
 const status = createResource({ url: "krcti_mhpss.api.records.set_case_status", onSuccess: load })

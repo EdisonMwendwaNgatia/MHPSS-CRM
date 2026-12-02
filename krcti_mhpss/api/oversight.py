@@ -526,6 +526,69 @@ def programme_summary(date_from=None, date_to=None):
         "by_counsellor": None,
     }
 
+    # Cumulative dashboard aggregates use the same programme scope, across all time.
+    all_completed = frappe.get_all(
+        "Appointment", filters={"status": "Completed"},
+        fields=["client_id", "date_time", "mode_of_contact"], limit=0,
+    )
+    client_rows = frappe.get_all(
+        "Client", filters={"programme_stream": ["in", WOC_STREAMS]} if scope == "WoC" else {},
+        fields=["name", "full_name", "scholar_code", "cohort", "age", "date_of_birth", "gender", "institution", "course_programme", "study_program"],
+        limit=0,
+    )
+    client_lookup = {row.name: row for row in client_rows}
+    if scope == "WoC":
+        all_completed = [row for row in all_completed if row.client_id in client_lookup]
+    for row in client_rows:
+        if row.date_of_birth:
+            row.age = calculate_age(row.date_of_birth)
+
+    def counts(values):
+        output = {}
+        for value in values:
+            if value:
+                output[value] = output.get(value, 0) + 1
+        return output
+
+    result["baseline_profiles"] = [
+        {"name": row.name, "full_name": row.full_name, "scholar_code": row.scholar_code,
+         "cohort": row.cohort, "age": row.age, "gender": row.gender, "institution": row.institution,
+         "course": row.course_programme or row.study_program}
+        for row in client_rows
+    ]
+    result["cumulative_sessions"] = len(all_completed)
+    result["sessions_by_month"] = counts(
+        getdate(row.date_time).strftime("%b %Y") for row in all_completed if row.date_time
+    )
+    sessions_by_client = counts(row.client_id for row in all_completed)
+    result["sessions_by_scholar"] = sorted((
+        {"client_id": client_id, "scholar_code": client_lookup.get(client_id, {}).get("scholar_code") or client_id, "sessions": count}
+        for client_id, count in sessions_by_client.items()
+    ), key=lambda row: (-row["sessions"], row["scholar_code"]))
+    result["sessions_by_gender"] = counts(
+        client_lookup[row.client_id].gender for row in all_completed
+        if row.client_id in client_lookup
+    )
+    result["sessions_by_institution"] = counts(
+        client_lookup[row.client_id].institution for row in all_completed
+        if row.client_id in client_lookup
+    )
+    result["sessions_by_contact_mode"] = counts(row.mode_of_contact for row in all_completed)
+    result["counsellor_observations"] = {}
+    observation_fields = ("followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating")
+    observation_rows = frappe.get_all(
+        "Appointment", filters={"status": "Completed"}, fields=["client_id", *observation_fields], limit=0,
+    )
+    if scope == "WoC":
+        observation_rows = [row for row in observation_rows if row.client_id in client_lookup]
+    for field in observation_fields:
+        answers = counts(row.get(field) for row in observation_rows)
+        response_count = sum(answers.values())
+        result["counsellor_observations"][field] = {
+            "responses": response_count, "answers": answers,
+            "percentages": {answer: round(n * 100 / response_count, 1) for answer, n in answers.items()} if response_count else {},
+        }
+
     names = _names(_counsellor_names())
     open_cases = _group(Client, "assigned_counsellor", Client.case_status != "Closed", *client_scope)
     done = _group(Appointment, "counsellor_id", Appointment.status == "Completed", *in_range, *appointment_scope)
@@ -590,7 +653,7 @@ def programme_analysis():
     scope = _scope()
     clients = frappe.get_all(
         "Client", filters={"programme_stream": ["in", WOC_STREAMS]} if scope == "WoC" else {},
-        fields=["age", "date_of_birth", "gender", "institution", "year_of_study", "study_program", "course_programme", "study_programme", "programme_stream", "cohort", "institution_county", "county_location", "case_status", "disability_status", "refugee_status", "referral_source", "assigned_counsellor"],
+        fields=["name", "full_name", "scholar_code", "age", "date_of_birth", "gender", "institution", "year_of_study", "study_program", "course_programme", "study_programme", "programme_stream", "cohort", "institution_county", "county_location", "case_status", "disability_status", "refugee_status", "referral_source", "assigned_counsellor"],
         limit=0,
     )
     for row in clients:
@@ -611,6 +674,12 @@ def programme_analysis():
         )},
         "assigned": sum(1 for row in clients if row.get("assigned_counsellor")),
         "unassigned": sum(1 for row in clients if not row.get("assigned_counsellor")),
+        "scholars": [
+            {"name": row.name, "full_name": row.full_name, "scholar_code": row.scholar_code, "cohort": row.cohort,
+             "age": row.age, "gender": row.gender, "institution": row.institution,
+             "course_programme": row.course_programme, "study_program": row.study_program}
+            for row in clients
+        ],
     }
 
     surveys = frappe.get_all(
@@ -637,7 +706,27 @@ def programme_analysis():
         "dependants": _numeric_summary(verified_surveys, "dependants"),
         "distributions": {field: _analysis_distribution(verified_surveys, field, split=(field == "main_concerns")) for field in baseline_fields},
         "ordinal_scores": {},
+        "scholars": [],
     }
+    verified_by_client = {row.client_id: row for row in verified_surveys}
+    baseline_profile_fields = (
+        "consent", "declined_reason", "wellbeing_self_rating", "stress_frequency", "main_concerns", "main_concerns_other",
+        "support_availability", "coping_ability", "coping_behaviour", "coping_behaviour_other", "future_goals",
+        "interest_in_support", "preferred_support_type", "willingness_for_followup", "additional_support_needs",
+        "marital_status", "has_children", "number_of_children", "children_ages", "family_status",
+        "family_abandonment_neglect", "domestic_abuse_victim", "dependants", "domestic_situation", "conflict_exposure", "exposure_details",
+    )
+    for client in clients:
+        survey = verified_by_client.get(client.name)
+        if not survey:
+            continue
+        profile = {field: client.get(field) for field in (
+            "name", "full_name", "scholar_code", "cohort", "age", "gender", "institution", "course_programme",
+            "study_program", "study_programme", "year_of_study", "assigned_counsellor", "disability_status", "refugee_status",
+        )}
+        profile.update({field: survey.get(field) for field in baseline_profile_fields})
+        profile["cycle"] = survey.cycle
+        baseline_analysis["scholars"].append(profile)
     ordinal_maps = {
         "wellbeing_self_rating": {"Bad": 1, "Fair": 2, "Good": 3, "Very good": 4, "Excellent": 5},
         "coping_ability": {"Bad": 1, "Fair": 2, "Good": 3, "Very good": 4, "Excellent": 5},
@@ -654,12 +743,17 @@ def programme_analysis():
 
     appointments = frappe.get_all(
         "Appointment", filters={"status": "Completed"},
-        fields=["client_id", "session_type", "mode_of_contact", "duration_minutes", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level", "followup_risk_concerns", "session_details", "notes", "risk_assessment", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness", "followup_additional_support", "counsellor_observations", "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action"],
+        fields=["client_id", "counsellor_id", "date_time", "session_type", "mode_of_contact", "duration_minutes", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level", "followup_risk_concerns", "session_details", "notes", "risk_assessment", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness", "followup_additional_support", "counsellor_observations", "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action"],
         limit=0,
     )
     if scope == "WoC":
         allowed_clients = {row.name for row in frappe.get_all("Client", filters={"programme_stream": ["in", WOC_STREAMS]}, fields=["name"], limit=0)}
         appointments = [row for row in appointments if row.client_id in allowed_clients]
+    completed_by_client = _analysis_distribution([
+        {"client_id": row.client_id} for row in appointments if row.client_id
+    ], "client_id")
+    for profile in baseline_analysis["scholars"]:
+        profile["sessions"] = completed_by_client.get(profile["name"], 0)
     session_fields = (
         "session_type", "mode_of_contact", "urgency_level", "needs_follow_up", "followup_new_issues_present",
         "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect",
@@ -672,13 +766,65 @@ def programme_analysis():
         "followup_support_effectiveness", "followup_additional_support", "counsellor_observations",
         "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action",
     )
+    client_lookup = {row.name: row for row in clients}
+    sessions_by_client = _analysis_distribution([
+        {"client_id": row.client_id} for row in appointments if row.client_id
+    ], "client_id")
     session_analysis = {
         "completed_sessions": len(appointments),
         "duration_minutes": _numeric_summary(appointments, "duration_minutes"),
         "distributions": {field: _analysis_distribution(appointments, field) for field in session_fields},
         "form_completion": {field: sum(1 for row in appointments if row.get(field)) for field in narrative_fields},
         "clients_served": len({row.client_id for row in appointments if row.client_id}),
+        "by_month": _analysis_distribution([
+            {"month": getdate(row.date_time).strftime("%Y-%m")} for row in appointments if row.date_time
+        ], "month"),
+        "by_scholar": sorted((
+            {"client_id": client_id, "scholar_code": client_lookup.get(client_id, {}).get("scholar_code") or client_id, "sessions": count}
+            for client_id, count in sessions_by_client.items()
+        ), key=lambda row: (-row["sessions"], row["scholar_code"])),
+        "by_gender": {},
+        "by_institution": {},
+        "by_mode": {},
+        "scholar_frequency": {},
+        "by_counsellor": [],
+        "observation_summary": {},
     }
+    session_analysis["by_gender"] = _analysis_distribution([
+        {"gender": client_lookup[row.client_id].gender} for row in appointments
+        if row.client_id in client_lookup and client_lookup[row.client_id].gender
+    ], "gender")
+    session_analysis["by_institution"] = _analysis_distribution([
+        {"institution": client_lookup[row.client_id].institution} for row in appointments
+        if row.client_id in client_lookup and client_lookup[row.client_id].institution
+    ], "institution")
+    session_analysis["by_mode"] = _analysis_distribution(appointments, "mode_of_contact")
+    frequency = {}
+    for count in sessions_by_client.values():
+        bucket = f"{count}+ sessions" if count >= 5 else f"{count} session{'s' if count != 1 else ''}"
+        frequency[bucket] = frequency.get(bucket, 0) + 1
+    session_analysis["scholar_frequency"] = frequency
+    counsellor_counts = {}
+    for row in appointments:
+        key = row.counsellor_id or "Unassigned"
+        info = counsellor_counts.setdefault(key, {"counsellor_id": row.counsellor_id, "sessions": 0, "clients": set()})
+        info["sessions"] += 1
+        if row.client_id:
+            info["clients"].add(row.client_id)
+    counsellor_names = _names(set(counsellor_counts) - {"Unassigned"})
+    session_analysis["by_counsellor"] = sorted((
+        {"counsellor_id": key if key != "Unassigned" else None,
+         "counsellor": counsellor_names.get(key, key), "sessions": info["sessions"], "clients": len(info["clients"])}
+        for key, info in counsellor_counts.items()
+    ), key=lambda row: (-row["clients"], row["counsellor"].casefold()))
+    for field in ("urgency_level", "followup_evident_changes_present", "needs_follow_up"):
+        answers = _analysis_distribution(appointments, field)
+        denominator = sum(answers.values())
+        session_analysis["observation_summary"][field] = {
+            "responses": denominator,
+            "answers": answers,
+            "percentages": {answer: round(count * 100 / denominator, 1) for answer, count in answers.items()} if denominator else {},
+        }
     return {"scope": scope, "clients": client_analysis, "baseline": baseline_analysis, "sessions": session_analysis}
 
 

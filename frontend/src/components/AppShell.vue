@@ -425,7 +425,7 @@ const NAV = [
 	{ label: "Programme clients", short: "Clients", name: "ProgrammeClients", icon: UsersRound, match: ["ProgrammeClients", "ProgrammeClientDetail", "ProgrammeClientNew"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
 	{ label: "Counsellors", name: "ProgrammeCounsellors", icon: UserCheck, match: ["ProgrammeCounsellors"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
 	{ label: "Session management", short: "Sessions", name: "ProgrammeSessions", icon: CalendarClock, match: ["ProgrammeSessions"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
-	{ label: "Analysis", name: "ProgrammeAnalysis", icon: ChartNoAxesCombined, match: ["ProgrammeAnalysis"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
+	{ label: "Analytics", name: "ProgrammeAnalysis", icon: ChartNoAxesCombined, match: ["ProgrammeAnalysis"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
 	{ label: "Programme settings", short: "Settings", name: "ProgrammeSettings", icon: Settings, match: ["ProgrammeSettings"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
 	{ label: "Audit logs", short: "Logs", name: "AuditLogs", icon: ShieldCheck, match: ["AuditLogs"], roles: ["dpo"], group: "Compliance" },
 ]
