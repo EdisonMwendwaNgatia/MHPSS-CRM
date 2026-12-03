@@ -1,5 +1,5 @@
 <template>
-  <main class="min-h-[calc(100vh-72px)] bg-[#F4F5F7] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+  <main class="min-h-[calc(100vh-72px)] bg-white px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
     <div class="mx-auto max-w-[1440px]">
       <PageLoader v-if="home.loading && !home.data" />
       <ErrorMessage class="mb-5" :message="home.error" />

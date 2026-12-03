@@ -142,9 +142,19 @@ def programme_clients(search=None, status=None, cohort=None, start=0, page_lengt
     if search:
         like = f"%{search}%"
         or_filters = [["Client", "scholar_code", "like", like], ["Client", "full_name", "like", like], ["Client", "phone_number", "like", like]]
+        # Institution is a Link field; search its display label as well as
+        # the stored link value so manager-side searches match what users see.
+        institutions = frappe.get_all(
+            "Institution",
+            filters={"institution_name": ["like", like]},
+            pluck="name",
+            limit=0,
+        )
+        if institutions:
+            or_filters.append(["Client", "institution", "in", institutions])
     total = frappe.db.count("Client", filters=filters)
     rows = frappe.get_all("Client", filters=filters, or_filters=or_filters,
-        fields=["name", "full_name", "scholar_code", "phone_number", "programme_stream", "case_status", "assigned_counsellor", "institution", "modified"],
+        fields=["name", "full_name", "scholar_code", "phone_number", "programme_stream", "case_status", "assigned_counsellor", "institution", "course_programme", "study_programme", "study_program", "modified"],
         order_by="modified desc", start=start, page_length=page_length)
     names = _names({row.assigned_counsellor for row in rows if row.assigned_counsellor})
     client_names = [row.name for row in rows]
@@ -182,6 +192,7 @@ def programme_client_detail(name=None):
     client = frappe.get_doc("Client", name).as_dict()
     client["age"] = calculate_age(client.get("date_of_birth")) if client.get("date_of_birth") else client.get("age")
     client["programme_case_status"] = "Closed" if client.get("case_status") == "Closed" else "Active"
+    client["assigned_counsellor_name"] = _names({client.get("assigned_counsellor")}).get(client.get("assigned_counsellor"), "")
     survey_names = frappe.get_all("Baseline Survey", filters={"client_id": name}, fields=["name", "cycle"], order_by="cycle desc, creation desc", limit=0)
     client["baseline_surveys"] = []
     for row in survey_names:
@@ -191,12 +202,12 @@ def programme_client_detail(name=None):
         client["baseline_surveys"].append(survey)
     client["baseline_survey"] = client["baseline_surveys"][0] if client["baseline_surveys"] else None
     appointments = frappe.get_all("Appointment", filters={"client_id": name}, fields=[
-        "name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "duration_minutes", "session_type", "mode_of_contact", "status",
+        "name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "modified", "duration_minutes", "session_type", "mode_of_contact", "status",
         "session_details", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "risk_assessment",
         "needs_follow_up", "follow_up_plan", "followup_wellbeing_rating", "followup_stress_frequency", "followup_new_presenting_issues",
         "followup_new_issues_present", "followup_new_issues", "followup_evident_changes_present", "followup_evident_changes",
         "followup_goals_discussed", "progress_previous_goals", "followup_challenges", "followup_coping_support", "followup_support_effectiveness",
-        "followup_additional_support", "followup_mood_affect", "followup_engagement_level", "followup_risk_concerns", "followup_recommendations",
+        "followup_additional_support", "followup_mood_affect", "followup_mood_other", "followup_engagement_level", "followup_risk_concerns", "counsellor_observations", "followup_recommendations",
         "followup_takeaways", "next_session_focus", "followup_action", "audio_recording"], order_by="date_time asc", limit=0)
     names = _names({row.counsellor_id for row in appointments if row.counsellor_id})
     appointment_names = [row.name for row in appointments]
@@ -268,21 +279,57 @@ def programme_save_counsellor(email=None, first_name=None, last_name=None, passw
 @frappe.whitelist()
 def programme_sessions(counsellor=None):
     require_roles(KRCTI_PM, WOC_PM)
-    if not counsellor:
-        return []
-    _programme_counsellor(counsellor)
-    filters = {"counsellor_id": counsellor}
+    filters = {}
+    if counsellor:
+        _programme_counsellor(counsellor)
+        filters["counsellor_id"] = counsellor
     if _scope() == "WoC":
         client_names = frappe.get_all("Client", filters={"programme_stream": ["in", WOC_STREAMS]}, pluck="name", limit=0)
         if not client_names:
             return []
         filters["client_id"] = ["in", client_names]
-    rows = frappe.get_all("Appointment", filters=filters, fields=["name", "client_id", "client_name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "session_type", "mode_of_contact", "status"], order_by="date_time desc", limit=0)
+    rows = frappe.get_all("Appointment", filters=filters, fields=["name", "client_id", "client_name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "modified", "session_type", "mode_of_contact", "status"], order_by="date_time desc", limit=0)
     now = now_datetime()
     for row in rows:
         row["counsellor_name"] = frappe.db.get_value("User", row.counsellor_id, "full_name") or row.counsellor_id
         row["overdue"] = row.status == "Scheduled" and row.date_time < now
     return rows
+
+
+@frappe.whitelist()
+def programme_session_detail(name=None):
+    require_roles(KRCTI_PM, WOC_PM)
+    if not name:
+        frappe.throw(_("Choose a session to view."))
+    appointment = frappe.get_doc("Appointment", name)
+    _programme_client(appointment.client_id)
+    if appointment.status != "Completed":
+        frappe.throw(_("Only completed sessions have a session record to view."))
+    fields = (
+        "name", "client_name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "modified",
+        "session_type", "mode_of_contact", "duration_minutes", "session_details", "presenting_issues",
+        "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "risk_assessment",
+        "needs_follow_up", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed",
+        "followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues",
+        "followup_evident_changes_present", "followup_evident_changes", "followup_wellbeing_rating",
+        "followup_stress_frequency", "followup_coping_support", "followup_support_effectiveness",
+        "followup_additional_support", "followup_mood_affect", "followup_mood_other", "followup_engagement_level",
+        "followup_risk_concerns", "counsellor_observations", "followup_recommendations", "followup_takeaways",
+        "next_session_focus", "followup_action", "audio_recording",
+    )
+    result = {field: appointment.get(field) for field in fields}
+    referrals = frappe.get_all(
+        "Appointment Referral",
+        filters={"parent": appointment.name, "parenttype": "Appointment", "parentfield": "referral_history"},
+        fields=["name", "from_counsellor", "to_counsellor", "reason", "referred_on"],
+        order_by="idx asc",
+    )
+    users = _names({user for row in referrals for user in (row.from_counsellor, row.to_counsellor) if user})
+    result["referral_history"] = [
+        {**row, "from_name": users.get(row.from_counsellor, row.from_counsellor), "to_name": users.get(row.to_counsellor, row.to_counsellor)}
+        for row in referrals
+    ]
+    return result
 
 
 @frappe.whitelist(methods=["POST"])
@@ -324,10 +371,19 @@ def programme_manage_session(name=None, action=None, counsellor=None, reason=Non
 @frappe.whitelist()
 def programme_counsellor_activity(user=None, start=0, page_length=100):
     require_roles(KRCTI_PM, WOC_PM)
-    _programme_counsellor(user)
+    counsellors = _counsellor_names()
+    if user:
+        _programme_counsellor(user)
+        actor_filter = ["actor", "=", user]
+        affected_filter = ["affected_record", "=", user]
+    else:
+        if not counsellors:
+            return {"logs": [], "total": 0}
+        actor_filter = ["actor", "in", sorted(counsellors)]
+        affected_filter = ["affected_record", "in", sorted(counsellors)]
     start, page_length = max(0, cint(start)), max(1, min(cint(page_length) or 100, 200))
     allowed = {"User logged in", "User logged out", "User account created", "User account updated", "User account activated", "User account deactivated", "User role changed", "Client registered", "Client updated", "Appointment booked", "Appointment updated", "Session completed", "Appointment cancelled", "Appointment reassigned"}
-    rows = frappe.get_all("KRCTI Audit Log", filters={"action": ["in", sorted(allowed)]}, or_filters=[["actor", "=", user], ["affected_record", "=", user]], fields=["name", "actor", "action", "affected_record", "module", "outcome", "details", "creation"], order_by="creation desc", limit=0)
+    rows = frappe.get_all("KRCTI Audit Log", filters={"action": ["in", sorted(allowed)]}, or_filters=[actor_filter, affected_filter], fields=["name", "actor", "action", "affected_record", "module", "outcome", "details", "creation"], order_by="creation desc", limit=0)
     rows = [row for row in rows if row.action in allowed and _activity_scope_log(row, _scope())]
     actor_names = _names({row.actor for row in rows if row.actor})
     for row in rows:

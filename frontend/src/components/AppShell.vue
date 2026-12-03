@@ -1,5 +1,5 @@
 <template>
-	<div class="min-h-screen bg-[#F4F5F7]">
+	<div class="min-h-screen bg-white">
 		<!-- Mobile overlay -->
 		<Transition name="shell-fade">
 			<div v-if="open" class="fixed inset-0 z-40 bg-[#1F232D]/45 backdrop-blur-[2px] md:hidden" @click="open = false"></div>
@@ -7,7 +7,7 @@
 
 		<!-- ============ Sidebar / drawer ============ -->
 		<aside
-			class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E4E6EA] bg-white transition-[width,transform] duration-200 md:translate-x-0"
+			class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#E4E6EA] bg-[#F4F5F7] transition-[width,transform] duration-200 md:translate-x-0"
 			:class="[open ? 'translate-x-0 shadow-[0_24px_60px_rgba(31,35,45,0.25)] md:shadow-none' : '-translate-x-full', collapsed ? 'w-[272px] md:w-[84px]' : 'w-[272px] md:w-[248px]']"
 			@click="handleSidebarBackgroundClick"
 		>
@@ -317,6 +317,9 @@
 								</span>
 							</div>
 							<div class="p-1.5">
+								<router-link v-if="isProgrammeManager" :to="{ name: 'ProgrammeSettings' }" role="menuitem" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[#44474E] transition hover:bg-[#F4F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]/30" @click="accountOpen = false">
+									<Settings :size="17" :stroke-width="1.75" /> Programme settings
+								</router-link>
 								<button type="button" role="menuitem" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[#44474E] transition hover:bg-[#F4F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]/30" @click="openPasswordDialog">
 									<KeyRound :size="17" :stroke-width="1.75" /> Change password
 								</button>
@@ -422,11 +425,11 @@ const NAV = [
 	{ label: "Follow-ups", name: "FollowUps", icon: HeartHandshake, match: ["FollowUps"], roles: ["counsellor"], group: "Workspace" },
 	{ label: "Session records", short: "Records", name: "SessionRecords", icon: BookOpen, match: ["SessionRecords", "SessionRecord"], roles: ["counsellor"], group: "Workspace" },
 	{ label: "Programme", short: "Overview", name: "Programme", icon: LayoutDashboard, match: ["Programme"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
+	{ label: "Analytics", name: "ProgrammeAnalysis", icon: ChartNoAxesCombined, match: ["ProgrammeAnalysis"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
 	{ label: "Programme clients", short: "Clients", name: "ProgrammeClients", icon: UsersRound, match: ["ProgrammeClients", "ProgrammeClientDetail", "ProgrammeClientNew"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
 	{ label: "Counsellors", name: "ProgrammeCounsellors", icon: UserCheck, match: ["ProgrammeCounsellors"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
 	{ label: "Session management", short: "Sessions", name: "ProgrammeSessions", icon: CalendarClock, match: ["ProgrammeSessions"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
-	{ label: "Analytics", name: "ProgrammeAnalysis", icon: ChartNoAxesCombined, match: ["ProgrammeAnalysis"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
-	{ label: "Programme settings", short: "Settings", name: "ProgrammeSettings", icon: Settings, match: ["ProgrammeSettings"], roles: ["krcti_pm", "woc_pm"], group: "Programme" },
+	{ label: "Programme settings", short: "Settings", name: "ProgrammeSettings", icon: Settings, match: ["ProgrammeSettings"], roles: ["krcti_pm", "woc_pm"], group: "Programme", sidebar: false },
 	{ label: "Audit logs", short: "Logs", name: "AuditLogs", icon: ShieldCheck, match: ["AuditLogs"], roles: ["dpo"], group: "Compliance" },
 ]
 const LABELS = {
@@ -783,7 +786,7 @@ function navLabel(item) {
 	return "Programme Dashboard"
 }
 const navShort = (item) => item.short || item.label
-const items = computed(() => NAV.filter((item) => item.roles.includes(role.value)))
+const items = computed(() => NAV.filter((item) => item.sidebar !== false && item.roles.includes(role.value)))
 const groups = computed(() => {
 	const map = new Map()
 	for (const item of items.value) {

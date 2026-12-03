@@ -1,5 +1,5 @@
 <template>
-	<main class="min-h-[calc(100vh-68px)] bg-[#F4F5F7] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+	<main class="min-h-[calc(100vh-68px)] bg-white px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
 		<div class="mx-auto max-w-[1440px]">
 			<!-- Header -->
 			<div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -49,13 +49,14 @@
 				</EmptyState>
 
 				<div v-else class="overflow-x-auto">
-					<table class="w-full min-w-[1020px] text-left">
+					<table class="w-full min-w-[1140px] text-left">
 						<thead>
 							<tr class="border-b border-[#ECEDEF] bg-[#FAFAFB] text-[11px] font-semibold uppercase tracking-wide text-[#858891]">
 								<th class="px-5 py-3">Client</th>
 								<th class="px-4 py-3">Participant code</th>
 								<th class="px-4 py-3">Counsellor</th>
 								<th class="px-4 py-3">Institution</th>
+								<th class="px-4 py-3">Course</th>
 								<th class="px-4 py-3 text-center">Sessions</th>
 								<th class="px-4 py-3">Baseline</th>
 								<th class="px-4 py-3">Case status</th>
@@ -94,6 +95,8 @@
 								</td>
 
 								<td class="max-w-[220px] px-4 py-3.5 text-sm text-[#555860]"><span class="block truncate">{{ row.institution || '—' }}</span></td>
+
+								<td class="max-w-[240px] px-4 py-3.5 text-sm text-[#555860]"><span class="block truncate" :title="row.course_programme || row.study_programme || row.study_program">{{ row.course_programme || row.study_programme || row.study_program || '—' }}</span></td>
 
 								<td class="whitespace-nowrap px-4 py-3.5 text-center text-sm font-semibold tabular-nums text-[#33353A]">{{ row.sessions ?? 0 }}</td>
 

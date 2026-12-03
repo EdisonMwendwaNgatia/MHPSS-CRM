@@ -1,5 +1,5 @@
 <template>
-	<main class="min-h-[calc(100vh-68px)] bg-[#F4F5F7] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+	<main class="min-h-[calc(100vh-68px)] bg-white px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
 		<div class="mx-auto max-w-[1440px]">
 			<!-- ============ Client detail ============ -->
 			<template v-if="kind === 'client'">
@@ -91,16 +91,17 @@
 								</div>
 
 								<ol v-if="filteredHistory.length" class="space-y-3 border-t border-[#ECEDEF] bg-[#FCFCFD] p-4 sm:p-5">
-									<li v-for="entry in filteredHistory" :key="entry.name" class="overflow-hidden rounded-xl border border-l-4 border-[#E4E6EA] bg-white" :class="entryBar(entry)">
+									<li v-for="entry in filteredHistory" :id="`case-entry-${entry.name}`" :key="entry.name" class="overflow-hidden rounded-xl border border-l-4 border-[#E4E6EA] bg-white" :class="entryBar(entry)">
 										<button type="button" class="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition sm:px-5" :class="hasBody(entry) ? 'cursor-pointer hover:bg-[#FCFCFD]' : 'cursor-default'" :disabled="!hasBody(entry)" :aria-expanded="hasBody(entry) ? isOpen(entry) : undefined" :aria-controls="`entry-${entry.name}`" @click="toggleEntry(entry.name)">
 											<span class="flex min-w-0 items-center gap-3">
 												<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" :class="entryIconTone(entry)">
 													<ClipboardCheck v-if="entry.status === 'Completed'" :size="17" /><Ban v-else-if="entry.status === 'Cancelled'" :size="17" /><CalendarClock v-else :size="17" />
 												</span>
 												<span class="min-w-0">
-													<span class="block text-sm font-semibold text-[#25272B]">{{ fmtDate(entry.date_time) }}</span>
-													<span class="mt-0.5 block text-xs font-semibold text-[#555860]">Session time: {{ fmtTime(entry.date_time) }}<template v-if="entry.status === 'Completed' && entry.duration_minutes"> · Duration: {{ entry.duration_minutes }} minutes</template></span>
-													<span class="mt-0.5 block truncate text-xs text-[#737780]">{{ entry.session_type }}<template v-if="entry.mode_of_contact"> · {{ entry.mode_of_contact }}</template><template v-if="entry.counsellor_name"> · {{ entry.counsellor_name }}</template></span>
+															<span class="block text-sm font-semibold text-[#25272B]">{{ fmtDate(entry.date_time) }}</span>
+															<span class="mt-0.5 block text-xs font-semibold text-[#555860]">Session time: {{ fmtTime(entry.date_time) }}<template v-if="entry.status === 'Completed' && entry.duration_minutes"> · Duration: {{ entry.duration_minutes }} minutes</template></span>
+															<span class="mt-0.5 block truncate text-xs text-[#737780]">{{ entry.session_type }}<template v-if="entry.mode_of_contact"> · {{ entry.mode_of_contact }}</template><template v-if="entry.counsellor_name"> · {{ entry.counsellor_name }}</template></span>
+															<span v-if="entry.status === 'Completed' && entry.modified" class="mt-1 block text-xs font-medium text-[#146C3A]">Submitted: {{ dateTime(entry.modified) }}</span>
 												</span>
 											</span>
 											<span class="flex shrink-0 items-center gap-3">
@@ -109,11 +110,12 @@
 											</span>
 										</button>
 
-										<div v-if="hasBody(entry) && isOpen(entry)" :id="`entry-${entry.name}`" class="space-y-3 border-t border-[#ECEDEF] px-4 py-4 sm:px-5">
-											<div v-if="entry.status === 'Completed'" class="grid gap-3 sm:grid-cols-2">
-												<div v-for="item in entryDetails(entry)" :key="item.label" class="rounded-lg border border-[#ECEDEF] bg-[#FAFAFB] p-4" :class="item.wide ? 'sm:col-span-2' : ''">
-													<span class="block text-[11px] font-semibold uppercase tracking-wide text-[#858891]">{{ item.label }}</span>
-													<span class="mt-1.5 block whitespace-pre-line break-words text-sm font-medium text-[#2B2F36]">{{ item.value || '—' }}</span>
+											<div v-if="hasBody(entry) && isOpen(entry)" :id="`entry-${entry.name}`" class="space-y-3 border-t border-[#ECEDEF] px-4 py-4 sm:px-5">
+												<div v-if="entry.status === 'Completed'" class="grid gap-3 sm:grid-cols-2">
+													<div class="sm:col-span-2"><h3 class="text-xs font-semibold uppercase tracking-wide text-[#737780]">Recorded session details</h3><p class="mt-0.5 text-xs text-[#858891]">All fields completed by the counsellor are listed below.</p></div>
+													<div v-for="item in entryDetails(entry)" :key="item.label" class="rounded-lg border border-[#ECEDEF] bg-[#FAFAFB] p-4" :class="item.wide ? 'sm:col-span-2' : ''">
+														<span class="block text-[11px] font-semibold uppercase tracking-wide text-[#858891]">{{ item.label }}</span>
+														<span class="mt-1.5 block whitespace-pre-line break-words text-sm font-medium text-[#2B2F36]">{{ item.value }}</span>
 												</div>
 											</div>
 
@@ -429,7 +431,7 @@
 
 <script setup>
 import { createResource } from "frappe-ui"
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue"
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { ArrowLeft, Ban, BookOpen, CalendarClock, Check, ChevronDown, ChevronsUpDown, ClipboardCheck, ClipboardList, Eye, EyeOff, FileText, HeartPulse, Home, Layers, LifeBuoy, LoaderCircle, Mail, Pencil, Search, Trash2, UserRoundPlus, UsersRound, UserX, Volume2, X } from "lucide-vue-next"
 import { fmtDate, fmtDateTime, fmtTime } from "../data/format"
@@ -483,7 +485,7 @@ const assignment = createResource({
 })
 
 const dateTime = (value) => value ? fmtDateTime(value) : "—"
-const issueText = (value) => { try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.join(", ") : value } catch { return value || "—" } }
+const issueText = (value) => { try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.join(", ") : value } catch { return value || "" } }
 const joinParts = (parts, sep = " · ") => parts.filter(Boolean).join(sep)
 const statusTheme = (status) => ({ Scheduled: "blue", Completed: "green", Cancelled: "gray" })[status] || "gray"
 const entryBar = (entry) => entry.overdue ? "border-l-[#A10E24]" : ({ Scheduled: "border-l-[#1B4DB1]", Completed: "border-l-[#146C3A]", Cancelled: "border-l-[#D5D8DE]" })[entry.status] || "border-l-[#D5D8DE]"
@@ -505,9 +507,11 @@ const clientInfo = computed(() => {
 		{ label: "Age", value: c.age },
 		{ label: "Sex", value: c.gender },
 		{ label: "Institution", value: c.institution },
+		{ label: "Course of study", value: c.course_programme || c.study_program },
+		{ label: "Year of study", value: c.year_of_study },
 		{ label: "Study area", value: c.study_program },
 		{ label: "Client programme", value: c.study_programme },
-		{ label: "Counsellor", value: c.assigned_counsellor },
+		{ label: "Counsellor", value: c.assigned_counsellor_name || c.assigned_counsellor },
 		{ label: "Referral source", value: joinParts([c.referral_source, c.referral_source_other], " — ") },
 	]
 })
@@ -657,24 +661,52 @@ function toggleAll() {
 
 function entryDetails(entry) {
 	const items = [
-		{ label: "Mode", value: entry.mode_of_contact },
-		{ label: "Presenting issues", value: issueText(entry.presenting_issues) },
+		{ label: "Mode of counselling", value: entry.mode_of_contact },
 		{ label: "Session details", value: entry.session_details, wide: true },
-		{ label: "Interventions", value: entry.interventions_applied, wide: true },
-		{ label: "Risk", value: joinParts([entry.urgency_level, entry.risk_assessment]), wide: true },
-		{ label: "Follow-up", value: joinParts([entry.needs_follow_up, entry.follow_up_plan]), wide: true },
+		{ label: "Presenting issues", value: issueText(entry.presenting_issues) },
+		{ label: "Issue subclassifications", value: entry.issue_subclassifications, wide: true },
+		{ label: "Interventions applied", value: entry.interventions_applied, wide: true },
+		{ label: "Referrals made", value: entry.referrals_made, wide: true },
+		{ label: "Urgency level", value: entry.urgency_level },
+		{ label: "Risk assessment", value: entry.risk_assessment, wide: true },
+		{ label: "Follow-up needed", value: entry.needs_follow_up },
+		{ label: "Follow-up plan", value: entry.follow_up_plan, wide: true },
+		{ label: "Client wellbeing", value: entry.followup_wellbeing_rating },
+		{ label: "Stress frequency", value: entry.followup_stress_frequency },
+		{ label: "New presenting issues?", value: entry.followup_new_presenting_issues },
+		{ label: "New issues or stressors?", value: entry.followup_new_issues_present },
+		{ label: "New issues or stressors", value: entry.followup_new_issues, wide: true },
+		{ label: "Evident changes?", value: entry.followup_evident_changes_present },
+		{ label: "Evident changes", value: entry.followup_evident_changes, wide: true },
+		{ label: "Goals or issues discussed last time", value: entry.followup_goals_discussed, wide: true },
+		{ label: "Progress on previous goals", value: entry.progress_previous_goals, wide: true },
+		{ label: "Challenges or setbacks", value: entry.followup_challenges, wide: true },
+		{ label: "Coping skills or supports", value: entry.followup_coping_support, wide: true },
+		{ label: "Effectiveness of supports", value: entry.followup_support_effectiveness, wide: true },
+		{ label: "Additional support needed", value: entry.followup_additional_support, wide: true },
+		{ label: "Mood and affect", value: entry.followup_mood_affect },
+		{ label: "Other mood or affect", value: entry.followup_mood_other, wide: true },
+		{ label: "Engagement level", value: entry.followup_engagement_level },
+		{ label: "Risk concerns", value: entry.followup_risk_concerns },
+		{ label: "Counsellor observations", value: entry.counsellor_observations, wide: true },
+		{ label: "Recommendations", value: entry.followup_recommendations, wide: true },
+		{ label: "Key takeaways or interventions", value: entry.followup_takeaways, wide: true },
+		{ label: "Focus for next session", value: entry.next_session_focus, wide: true },
+		{ label: "Follow-up action", value: entry.followup_action, wide: true },
 	]
-	if (entry.session_type === "Follow-Up") {
-		items.push(
-			{ label: "Wellbeing", value: entry.followup_wellbeing_rating },
-			{ label: "Stress frequency", value: entry.followup_stress_frequency },
-			{ label: "Progress", value: entry.progress_previous_goals, wide: true },
-			{ label: "Current concerns", value: entry.followup_new_issues, wide: true },
-			{ label: "Coping and support", value: entry.followup_coping_support, wide: true },
-			{ label: "Next steps", value: joinParts([entry.followup_recommendations, entry.followup_takeaways, entry.next_session_focus], " "), wide: true },
-		)
-	}
-	return items
+	return items.map((item) => ({ ...item, value: displaySessionValue(item.value) })).filter((item) => item.value)
+}
+
+function displaySessionValue(value) {
+	if (value === null || value === undefined) return ""
+	if (Array.isArray(value)) return value.map(displaySessionValue).filter(Boolean).join(", ")
+	const text = String(value).trim()
+	if (!text || text === "[]" || text === "{}") return ""
+	try {
+		const parsed = JSON.parse(text)
+		if (Array.isArray(parsed)) return parsed.map(displaySessionValue).filter(Boolean).join(", ")
+	} catch {}
+	return text
 }
 
 // ---- Counsellor management ----
@@ -720,6 +752,16 @@ function load() {
 	if (kind.value === "counsellors") counsellors.submit()
 }
 watch([kind, () => route.params.name, () => route.query.tab], load, { immediate: true })
+watch([() => client.data, () => route.query.session], async ([data, session]) => {
+	if (kind.value !== "client" || !data || !session) return
+	const entry = data.case_history?.find((item) => item.name === session)
+	if (!entry) return
+	activeTab.value = "history"
+	historyFilter.value = "all"
+	openEntries.value = new Set([entry.name])
+	await nextTick()
+	document.getElementById(`case-entry-${entry.name}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" })
+}, { immediate: true })
 
 function beginEmailEdit() { emailDraft.value = client.data?.email || ""; editingEmail.value = true }
 function saveClientEmail() {
