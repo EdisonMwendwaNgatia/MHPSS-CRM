@@ -378,6 +378,22 @@ def programme_update_client_email(client=None, email=None):
 
 
 @frappe.whitelist(methods=["POST"])
+def programme_update_client_year_of_study(client=None, year_of_study=None):
+    require_roles(KRCTI_PM, WOC_PM)
+    owner = _get_client(client)
+    raw_year = str(year_of_study or "").strip()
+    if not re.fullmatch(r"[1-9][0-9]?", raw_year):
+        frappe.throw(_("Enter a whole-number year of study from 1 to 99."))
+    year = int(raw_year)
+    previous = owner.year_of_study
+    owner.year_of_study = year
+    owner.save(ignore_permissions=True)
+    if previous != year:
+        _audit("Client year of study updated", owner.name, details=f"previous={previous or 'empty'}; current={year}")
+    return {"year_of_study": year}
+
+
+@frappe.whitelist(methods=["POST"])
 def programme_assign_counsellor(client=None, counsellor=None):
     require_roles(KRCTI_PM, WOC_PM)
     owner = _get_client(client)

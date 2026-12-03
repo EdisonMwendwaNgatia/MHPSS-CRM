@@ -780,6 +780,7 @@ def programme_analysis():
     )
     baseline_analysis = {
         "verified_clients": len(verified_surveys),
+        "completed_baselines": sum(1 for row in latest_surveys if row.consent == "Consented" and row.status == "Completed"),
         "latest_cycle_status": _analysis_distribution(latest_surveys, "review_status"),
         "dependants": _numeric_summary(verified_surveys, "dependants"),
         "distributions": {field: _analysis_distribution(verified_surveys, field, split=(field == "main_concerns")) for field in baseline_fields},

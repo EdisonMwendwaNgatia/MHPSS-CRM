@@ -54,7 +54,19 @@
 								<dl class="divide-y divide-[#F0F1F3] text-sm">
 									<div v-for="item in clientInfo" :key="item.label" class="flex items-start justify-between gap-4 px-5 py-3">
 										<dt class="shrink-0 text-xs font-semibold uppercase tracking-wide text-[#858891]">{{ item.label }}</dt>
-										<dd class="min-w-0 break-words text-right font-medium text-[#33353A]">{{ item.value || '—' }}</dd>
+										<dd v-if="item.editable" class="min-w-0 text-right font-medium text-[#33353A]">
+											<div v-if="editingYearOfStudy" class="flex flex-wrap justify-end gap-2">
+												<input v-model="yearOfStudyDraft" type="number" min="1" max="99" class="w-20 rounded-md border border-[#D5D8DE] px-2 py-1 text-sm" aria-label="Year of study" @keydown.enter.prevent="saveYearOfStudy" @keydown.esc="editingYearOfStudy = false" />
+												<button type="button" class="rounded-md bg-[#A10E24] px-2 py-1 text-xs font-semibold text-white disabled:opacity-50" :disabled="yearOfStudyUpdate.loading" @click="saveYearOfStudy">{{ yearOfStudyUpdate.loading ? 'Saving…' : 'Save' }}</button>
+												<button type="button" class="rounded-md border border-[#D5D8DE] px-2 py-1 text-xs font-semibold" :disabled="yearOfStudyUpdate.loading" @click="editingYearOfStudy = false">Cancel</button>
+												<p v-if="yearOfStudyError" class="basis-full text-xs font-normal text-[#A10E24]">{{ yearOfStudyError }}</p>
+											</div>
+											<div v-else class="flex items-center justify-end gap-2">
+												<span>{{ item.value || '—' }}</span>
+												<button type="button" class="rounded p-1 text-[#737780] hover:bg-[#F4F5F7] hover:text-[#A10E24]" aria-label="Edit year of study" title="Edit year of study" @click="beginYearOfStudyEdit"><Pencil :size="14" /></button>
+												</div>
+										</dd>
+										<dd v-else class="min-w-0 break-words text-right font-medium text-[#33353A]">{{ item.value || '—' }}</dd>
 									</div>
 								</dl>
 							</section>
@@ -457,6 +469,9 @@ const newUser = reactive({ first_name: "", last_name: "", email: "", password: "
 
 const editingEmail = ref(false)
 const emailDraft = ref("")
+const editingYearOfStudy = ref(false)
+const yearOfStudyDraft = ref("")
+const yearOfStudyError = ref("")
 const selectedCounsellor = ref("")
 const reviewAction = ref("")
 const rejectionReason = ref("")
@@ -466,6 +481,15 @@ const baselineConsent = ref("")
 const emailUpdate = createResource({
 	url: "krcti_mhpss.api.baseline_workflow.programme_update_client_email",
 	onSuccess(data) { client.data.email = data.email; emailDraft.value = data.email; editingEmail.value = false; baselineActionMessage.value = "Client email updated and recorded." },
+})
+const yearOfStudyUpdate = createResource({
+	url: "krcti_mhpss.api.baseline_workflow.programme_update_client_year_of_study",
+	onSuccess(data) {
+		client.data.year_of_study = data.year_of_study
+		editingYearOfStudy.value = false
+		yearOfStudyError.value = ""
+	},
+	onError(error) { yearOfStudyError.value = error?.messages?.[0] || error?.message || "Could not update year of study." },
 })
 const baselineStart = createResource({
 	url: "krcti_mhpss.api.baseline_workflow.programme_baseline_start",
@@ -512,7 +536,7 @@ const clientInfo = computed(() => {
 		{ label: "Disability type", value: hasDisability ? c.disability_type || "Not filled" : disabilityKnown ? "Not applicable" : "Not filled" },
 		{ label: "Institution", value: c.institution },
 		{ label: "Course of study", value: c.course_programme || c.study_program },
-		{ label: "Year of study", value: c.year_of_study },
+		{ label: "Year of study", value: c.year_of_study, editable: true },
 		{ label: "Study area", value: c.study_program },
 		{ label: "Client programme", value: c.study_programme },
 		{ label: "Counsellor", value: c.assigned_counsellor_name || c.assigned_counsellor },
@@ -533,6 +557,22 @@ const baselineConsentValue = computed({
 	get: () => baselineWaitingClient.value ? (baselineConsent.value || baselineSurvey.value?.consent || "") : baselineConsent.value,
 	set: (value) => { baselineConsent.value = value },
 })
+
+function beginYearOfStudyEdit() {
+	yearOfStudyDraft.value = client.data?.year_of_study ? String(client.data.year_of_study) : ""
+	yearOfStudyError.value = ""
+	editingYearOfStudy.value = true
+}
+
+function saveYearOfStudy() {
+	const year = Number(yearOfStudyDraft.value)
+	if (!Number.isInteger(year) || year < 1 || year > 99) {
+		yearOfStudyError.value = "Enter a whole-number year from 1 to 99."
+		return
+	}
+	yearOfStudyError.value = ""
+	yearOfStudyUpdate.submit({ client: client.data.name, year_of_study: year })
+}
 const baselineStatusLabel = computed(() => baselineSurvey.value?.review_status === "Pending Client" ? "Awaiting client submission" : baselineSurvey.value?.review_status === "Awaiting Review" ? "Submitted · awaiting review" : baselineSurvey.value?.review_status === "Verified" ? "Verified and locked" : baselineSurvey.value?.review_status === "Rejected" ? "Rejected" : baselineSurvey.value?.status || "Not yet submitted")
 const baselineStatusTone = computed(() => ({ "Verified": "bg-[#DCF3E4] text-[#146C3A]", "Awaiting Review": "bg-[#FFF4E5] text-[#8A5200]", "Pending Client": "bg-[#E0EAFD] text-[#1B4DB1]", "Rejected": "bg-[#FBE0E4] text-[#A10E24]" })[baselineSurvey.value?.review_status] || "bg-[#E4E6EA] text-[#3A3F47]")
 const activeCounsellors = computed(() => (counsellors.data || []).filter((person) => person.enabled))

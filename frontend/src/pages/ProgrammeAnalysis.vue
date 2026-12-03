@@ -51,7 +51,7 @@
 								<label class="flex h-10 items-center gap-2 text-xs font-medium text-[#555860]"><input v-model="baselinePriorityOnly" type="checkbox" class="accent-[#C8102E]" /> Priority indicator only</label>
 								<label class="min-w-[220px] flex-[2] text-xs font-semibold text-[#555860]">Search scholars<input v-model="baselineSearch" type="search" placeholder="Code, name or programme" class="baseline-filter mt-1.5" /></label>
 							</div>
-							<div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+							<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 								<div v-for="kpi in baselineKpis" :key="kpi.label" class="rounded-xl border border-[#E4E6EA] bg-white p-4"><strong class="block text-2xl font-semibold text-[#C8102E]">{{ kpi.value }}</strong><span class="mt-1 block text-xs text-[#737780]">{{ kpi.label }}</span></div>
 							</div>
 							<div class="sec-label">A. Profile</div>
@@ -618,11 +618,14 @@ const baselineCharts = computed(() => {
 })
 const baselineKpis = computed(() => {
 	const rows = filteredBaselineScholars.value
-	const sessions = rows.reduce((sum, row) => sum + (row.sessions || 0), 0)
+	const clients = analysis.data?.clients?.total ?? 0
+	const completedBaselines = analysis.data?.baseline?.completed_baselines ?? 0
+	const verifiedBaselines = analysis.data?.baseline?.verified_clients ?? 0
 	const ages = rows.map((row) => Number(row.age)).filter(Number.isFinite)
 	return [
-		{ value: sessions, label: "Total sessions completed" },
-		{ value: rows.length, label: "Verified scholars" },
+		{ value: clients, label: "Total number of clients" },
+		{ value: completedBaselines, label: "Completed baselines" },
+		{ value: verifiedBaselines, label: "Verified baselines" },
 		{ value: ages.length ? (ages.reduce((sum, age) => sum + age, 0) / ages.length).toFixed(1) : "—", label: "Mean age (years)" },
 		{ value: new Set(rows.map((row) => row.assigned_counsellor).filter(Boolean)).size, label: "Assigned counsellors" },
 		{ value: new Set(rows.map((row) => row.institution).filter(Boolean)).size, label: "Institutions" },
