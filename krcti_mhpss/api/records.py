@@ -23,7 +23,7 @@ BASELINE_SHORT = (
 	"wellbeing_self_rating", "stress_frequency", "support_availability", "coping_ability", "coping_behaviour", "preferred_support_type",
 	"marital_status", "conflict_exposure", "has_children", "family_status", "family_abandonment_neglect", "domestic_abuse_victim", "prior_mhpss_participation",
 )
-BASELINE_LONG = ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other", "domestic_situation", "exposure_details", "future_goals", "additional_support_needs", "children_ages")
+BASELINE_LONG = ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other", "domestic_situation", "exposure_details", "future_goals", "additional_support_needs", "children_ages", "prior_mhpss_experience")
 BASELINE_NUMBERS = ("dependants", "number_of_children")
 BASELINE_CHECKS = ("interest_in_support", "willingness_for_followup")
 BASELINE_ALLOWED = ("consent",) + BASELINE_SHORT + BASELINE_LONG + BASELINE_NUMBERS + BASELINE_CHECKS

@@ -19,7 +19,7 @@ SHORT_FIELDS = (
 )
 LONG_FIELDS = (
     "declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other",
-    "domestic_situation", "exposure_details", "future_goals", "additional_support_needs",
+    "domestic_situation", "exposure_details", "future_goals", "additional_support_needs", "prior_mhpss_experience",
 )
 NUMBER_FIELDS = ("dependants", "number_of_children")
 CHECK_FIELDS = ("interest_in_support", "willingness_for_followup")
@@ -178,6 +178,10 @@ def _validate_answers(data):
         if len(value) > 2000:
             frappe.throw(_("{0} cannot exceed 2000 characters.").format(key.replace("_", " ")))
         cleaned[key] = value
+    if cleaned.get("prior_mhpss_participation") == "Yes" and not cleaned["prior_mhpss_experience"]:
+        frappe.throw(_("Describe your previous MHPSS session experience."))
+    if cleaned.get("prior_mhpss_participation") != "Yes":
+        cleaned["prior_mhpss_experience"] = ""
     concerns = [part.strip() for part in cleaned["main_concerns"].split(",") if part.strip()]
     allowed_concerns = {"Academic pressure", "Financial challenges", "Family issues", "Relationships", "Loneliness", "Health Concerns", "Substance/Gambling", "Other"}
     if not concerns or any(item not in allowed_concerns for item in concerns):

@@ -218,7 +218,7 @@
 										<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E4E6EA] text-[#3A3F47]"><Ban :size="17" /></span>
 										<div>
 											<p class="text-sm font-semibold text-[#33353A]">Consent declined</p>
-											<p class="mt-1 text-sm text-[#737780]">{{ baselineSurvey.declined_reason || 'No reason was given.' }}</p>
+											<p class="mt-1 text-sm text-[#737780]">{{ baselineSurvey.declined_reason || 'Not filled' }}</p>
 										</div>
 									</div>
 								</div>
@@ -499,6 +499,8 @@ const initials = (value) => {
 // ---- Client detail ----
 const clientInfo = computed(() => {
 	const c = client.data || {}
+	const hasDisability = c.disability_status === true || c.disability_status === 1 || c.disability_status === "1" || c.disability_status === "Yes"
+	const disabilityKnown = c.disability_status !== undefined && c.disability_status !== null && c.disability_status !== ""
 	return [
 		{ label: "Cohort", value: c.cohort ? `Cohort ${c.cohort}` : "—" },
 		{ label: "Phone", value: c.phone_number },
@@ -506,6 +508,8 @@ const clientInfo = computed(() => {
 		{ label: "Date of birth", value: c.date_of_birth || "Not recorded" },
 		{ label: "Age", value: c.age },
 		{ label: "Sex", value: c.gender },
+		{ label: "Has a disability?", value: disabilityKnown ? hasDisability ? "Yes" : "No" : "Not filled" },
+		{ label: "Disability type", value: hasDisability ? c.disability_type || "Not filled" : disabilityKnown ? "Not applicable" : "Not filled" },
 		{ label: "Institution", value: c.institution },
 		{ label: "Course of study", value: c.course_programme || c.study_program },
 		{ label: "Year of study", value: c.year_of_study },
@@ -556,8 +560,9 @@ const surveyValue = (value) => {
 	}
 	return value
 }
+const displayBaselineAnswer = (value) => value === undefined || value === null || value === "" ? "Not filled" : value
 function archivedBaselineRows(survey) {
-	return [
+	const rows = [
 		["Consent decision", survey.consent],
 		["If you do not consent, please tell us why (optional).", survey.declined_reason],
 		["How would you rate your current emotional and psychological wellbeing?", survey.wellbeing_self_rating || ""],
@@ -566,6 +571,8 @@ function archivedBaselineRows(survey) {
 		["Do you have someone you can rely on when facing challenges?", survey.support_availability],
 		["How would you rate your ability to cope with stress?", survey.coping_ability],
 		["When you feel stressed or upset, which best describes how you usually cope?", survey.coping_behaviour],
+		["Have you ever participated in a Mental Health and Psychosocial support session before?", survey.prior_mhpss_participation],
+		["9. If yes, how would you describe the experience?", survey.prior_mhpss_participation === "No" ? "Not applicable" : survey.prior_mhpss_experience],
 		["What other coping mechanism do you use?", survey.coping_behaviour_other],
 		["What type of support would be most helpful to you?", survey.preferred_support_type],
 		["Would you be interested in receiving MHPSS support during the programme?", yesNo(survey.interest_in_support)],
@@ -579,6 +586,7 @@ function archivedBaselineRows(survey) {
 		["What are your main goals, dreams, or plans for your future?", survey.future_goals],
 		["Is there anything else you would like the MHPSS team to know about your wellbeing or support needs?", survey.additional_support_needs],
 	]
+	return rows.map(([question, value]) => [question, displayBaselineAnswer(value)])
 }
 const wellbeingScore = computed(() => {
 	return baselineSurvey.value?.wellbeing_self_rating || null
@@ -619,6 +627,8 @@ const surveyGroups = computed(() => {
 			["In the past two weeks, how often have you experienced significant stress, anxiety, low mood, or difficulty concentrating?", s.stress_frequency],
 			["How would you rate your ability to cope with stress?", s.coping_ability],
 			["When you feel stressed or upset, which best describes how you usually cope?", s.coping_behaviour],
+			["Have you ever participated in a Mental Health and Psychosocial support session before?", s.prior_mhpss_participation],
+			["9. If yes, how would you describe the experience?", s.prior_mhpss_participation === "No" ? "Not applicable" : s.prior_mhpss_experience, true],
 			["What other coping mechanism do you use?", s.coping_behaviour_other],
 			["What are your main goals, dreams, or plans for your future?", s.future_goals, true],
 		] },
@@ -630,9 +640,10 @@ const surveyGroups = computed(() => {
 			["Is there anything else you would like the MHPSS team to know about your wellbeing or support needs?", s.additional_support_needs, true],
 		] },
 	]
-	return groups
-		.map((group) => ({ ...group, rows: group.rows.filter(([, value]) => value !== undefined && value !== null && value !== "") }))
-		.filter((group) => group.rows.length)
+	return groups.map((group) => ({
+		...group,
+		rows: group.rows.map(([label, value, wide]) => [label, displayBaselineAnswer(value), wide]),
+	}))
 })
 
 // ---- Case history ----

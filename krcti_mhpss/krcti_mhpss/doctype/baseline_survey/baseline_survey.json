@@ -38,6 +38,7 @@
   "coping_behaviour",
   "coping_behaviour_other",
   "prior_mhpss_participation",
+  "prior_mhpss_experience",
   "future_goals",
   "sec_support",
   "interest_in_support",
@@ -245,6 +246,13 @@
    "fieldtype": "Select",
    "label": "Have you ever participated in a Mental Health and Psychosocial support session before?",
    "options": "\nYes\nNo"
+  },
+  {
+   "fieldname": "prior_mhpss_experience",
+   "fieldtype": "Small Text",
+   "label": "9. If yes, how would you describe the experience?",
+   "depends_on": "eval:doc.prior_mhpss_participation==\"Yes\"",
+   "mandatory_depends_on": "eval:doc.prior_mhpss_participation==\"Yes\""
   },
   {
    "fieldname": "future_goals",

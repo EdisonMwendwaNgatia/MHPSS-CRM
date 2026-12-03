@@ -239,6 +239,8 @@
 								<div v-else-if="step === 7" key="s7" class="max-w-xl space-y-5">
 									<FormControl label="Have you ever participated in a Mental Health and Psychosocial Support (MHPSS) session before?" type="select" :options="YES_NO" v-model="form.prior_mhpss_participation" />
 									<p v-if="fieldErrors.prior_mhpss_participation" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.prior_mhpss_participation }}</p>
+									<FormControl v-if="form.prior_mhpss_participation === 'Yes'" label="9. If yes, how would you describe the experience?" type="textarea" v-model="form.prior_mhpss_experience" />
+									<p v-if="fieldErrors.prior_mhpss_experience" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.prior_mhpss_experience }}</p>
 									<FormControl label="How would you rate your ability to cope with stress?" type="select" :options="COPING" v-model="form.coping_ability" />
 									<p v-if="fieldErrors.coping_ability" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.coping_ability }}</p>
 									<FormControl label="When you feel stressed or upset, which best describes how you usually cope?" type="select" :options="COPING_BEHAVIOURS" v-model="form.coping_behaviour" @update:model-value="formError = ''" />
@@ -361,7 +363,7 @@ const FAMILY_STATUS = [{ label: "Choose family status", value: "" }, { label: "B
 const form = reactive({
 	consent: "", wellbeing_self_rating: "", dependants: "", interest_in_support: false, willingness_for_followup: false,
 	declined_reason: "", stress_frequency: "", main_concerns: "", main_concerns_other: "", support_availability: "", coping_ability: "",
-	coping_behaviour: "", coping_behaviour_other: "", preferred_support_type: "", marital_status: "", domestic_situation: "", conflict_exposure: "", exposure_details: "", prior_mhpss_participation: "",
+	coping_behaviour: "", coping_behaviour_other: "", preferred_support_type: "", marital_status: "", domestic_situation: "", conflict_exposure: "", exposure_details: "", prior_mhpss_participation: "", prior_mhpss_experience: "",
 	has_children: "", number_of_children: "", children_ages: "", family_status: "", family_abandonment_neglect: "", domestic_abuse_victim: "", future_goals: "", additional_support_needs: "",
 })
 const selectedMainConcerns = ref([])
@@ -447,6 +449,7 @@ function submit() {
 		const required = ["wellbeing_self_rating", "stress_frequency", "support_availability", "coping_ability", "preferred_support_type", "coping_behaviour", "marital_status", "domestic_situation", "conflict_exposure", "prior_mhpss_participation"]
 		const missing = required.filter((key) => form[key] === "" || form[key] === null || form[key] === undefined)
 		for (const key of missing) fieldErrors[key] = "This answer is required."
+		if (form.prior_mhpss_participation === "Yes" && !form.prior_mhpss_experience.trim()) fieldErrors.prior_mhpss_experience = "Describe your previous MHPSS session experience."
 		if (!selectedMainConcerns.value.length) fieldErrors.main_concerns = "Select at least one concern."
 		if (form.has_children === "Yes") {
 			if (!Number.isInteger(Number(form.number_of_children)) || Number(form.number_of_children) < 1 || Number(form.number_of_children) > 50) fieldErrors.number_of_children = "Enter a whole number from 1 to 50."
@@ -454,14 +457,14 @@ function submit() {
 				if (age === "" || age === null || age === undefined || !Number.isInteger(Number(age)) || Number(age) < 0) fieldErrors[`child_age_${index + 1}`] = "Enter a whole number of 0 or more."
 			})
 		}
-		if (missing.length || fieldErrors.main_concerns || fieldErrors.number_of_children || Object.keys(fieldErrors).some((key) => key.startsWith("child_age_"))) {
+		if (missing.length || fieldErrors.main_concerns || fieldErrors.prior_mhpss_experience || fieldErrors.number_of_children || Object.keys(fieldErrors).some((key) => key.startsWith("child_age_"))) {
 			formError.value = "Complete the highlighted answers before submitting."
-			step.value = sectionForField(missing[0] || (fieldErrors.number_of_children || Object.keys(fieldErrors).some((key) => key.startsWith("child_age_")) ? "has_children" : "main_concerns"))
+			step.value = sectionForField(missing[0] || (fieldErrors.prior_mhpss_experience ? "prior_mhpss_experience" : fieldErrors.number_of_children || Object.keys(fieldErrors).some((key) => key.startsWith("child_age_")) ? "has_children" : "main_concerns"))
 			return
 		}
 		if (!RATINGS.some((option) => option.value === form.wellbeing_self_rating && option.value)) { fieldErrors.wellbeing_self_rating = "Choose a wellbeing rating."; step.value = 3; formError.value = "Correct the highlighted answer."; return }
 		if (form.dependants !== "" && (!Number.isInteger(Number(form.dependants)) || Number(form.dependants) < 0)) { fieldErrors.dependants = "Enter a whole number of zero or more."; step.value = 2; formError.value = "Correct the highlighted answer."; return }
-		const textFields = ["main_concerns", "main_concerns_other", "coping_behaviour_other", "domestic_situation", "exposure_details", "future_goals", "additional_support_needs"]
+		const textFields = ["main_concerns", "main_concerns_other", "coping_behaviour_other", "domestic_situation", "exposure_details", "future_goals", "additional_support_needs", "prior_mhpss_experience"]
 		const tooLong = textFields.find((key) => String(form[key] || "").length > 2000)
 		if (tooLong) { fieldErrors[tooLong] = "Keep this answer to 2000 characters or fewer."; step.value = sectionForField(tooLong); formError.value = "Correct the highlighted answer."; return }
 	}
@@ -479,7 +482,7 @@ function sectionForField(field) {
 	if (field === "stress_frequency") return 4
 	if (["main_concerns", "main_concerns_other"].includes(field)) return 5
 	if (["support_availability", "preferred_support_type"].includes(field)) return 6
-	if (["coping_ability", "coping_behaviour", "coping_behaviour_other", "future_goals", "prior_mhpss_participation"].includes(field)) return 7
+	if (["coping_ability", "coping_behaviour", "coping_behaviour_other", "future_goals", "prior_mhpss_participation", "prior_mhpss_experience"].includes(field)) return 7
 	return 8
 }
 function confirmSubmit() {
@@ -487,7 +490,7 @@ function confirmSubmit() {
 	if (form.consent === "Declined") {
 		data.declined_reason = form.declined_reason
 	} else {
-		for (const key of ["stress_frequency", "main_concerns_other", "support_availability", "coping_ability", "coping_behaviour", "preferred_support_type", "marital_status", "domestic_situation", "conflict_exposure", "exposure_details", "has_children", "family_status", "family_abandonment_neglect", "domestic_abuse_victim", "future_goals", "additional_support_needs", "prior_mhpss_participation"]) {
+		for (const key of ["stress_frequency", "main_concerns_other", "support_availability", "coping_ability", "coping_behaviour", "preferred_support_type", "marital_status", "domestic_situation", "conflict_exposure", "exposure_details", "has_children", "family_status", "family_abandonment_neglect", "domestic_abuse_victim", "future_goals", "additional_support_needs", "prior_mhpss_participation", "prior_mhpss_experience"]) {
 			data[key] = form[key]
 		}
 		if (form.has_children === "Yes") {

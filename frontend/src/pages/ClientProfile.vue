@@ -263,7 +263,8 @@ const canClose = computed(
 )
 
 const initials = (fullName) => (fullName || "Client").split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
-const yes = (v) => (v ? "Yes" : "No")
+const isTrueValue = (value) => value === true || value === 1 || value === "1" || value === "Yes"
+const yes = (v) => (v === undefined || v === null || v === "" ? "" : isTrueValue(v) ? "Yes" : "No")
 
 // At-a-glance strip under the header
 const glance = computed(() => {
@@ -291,7 +292,8 @@ const detailGroups = computed(() => [
 			{ label: "Age", value: c.value.age },
 			{ label: "Gender", value: c.value.gender },
 			{ label: "Refugee status", value: yes(c.value.refugee_status) },
-			{ label: "Disability", value: c.value.disability_status ? ["Yes", c.value.disability_type].filter(Boolean).join(": ") : "No", wide: true },
+			{ label: "Has a disability?", value: yes(c.value.disability_status) || "Not filled" },
+			{ label: "Disability type", value: isTrueValue(c.value.disability_status) ? c.value.disability_type || "Not filled" : c.value.disability_status === false || c.value.disability_status === 0 || c.value.disability_status === "0" || c.value.disability_status === "No" ? "Not applicable" : "Not filled", wide: true },
 		],
 	},
 	{
@@ -323,11 +325,11 @@ const detailGroups = computed(() => [
 const survey = computed(() => {
 	const x = s.value
 	if (!x) return []
-	const isAnswered = (value) => value !== undefined && value !== null && value !== ""
+	const displayAnswer = (value) => value === undefined || value === null || value === "" ? "Not filled" : value
 	if (x.consent === "Declined") return [
 		["Consent decision", "Declined"],
 		["If you do not consent, please tell us why (optional).", x.declined_reason],
-	].filter(([, value]) => isAnswered(value))
+	].map(([question, value]) => [question, displayAnswer(value)])
 	const rows = [
 		["Do you consent to take part in this baseline survey?", x.consent],
 		["How would you rate your current emotional and psychological wellbeing?", x.wellbeing_self_rating],
@@ -337,6 +339,8 @@ const survey = computed(() => {
 		["How would you rate your ability to cope with stress?", x.coping_ability],
 		["When you feel stressed or upset, which best describes how you usually cope?", x.coping_behaviour],
 		["What other coping mechanism do you use?", x.coping_behaviour_other],
+		["Have you ever participated in a Mental Health and Psychosocial support session before?", x.prior_mhpss_participation],
+		["9. If yes, how would you describe the experience?", x.prior_mhpss_participation === "No" ? "Not applicable" : x.prior_mhpss_experience],
 		["Would you be interested in receiving MHPSS support during the programme?", yes(x.interest_in_support)],
 		["What type of support would be most helpful to you?", x.preferred_support_type],
 		["Would you be willing to take part in voluntary follow-up during the programme?", yes(x.willingness_for_followup)],
@@ -353,7 +357,7 @@ const survey = computed(() => {
 		["What are your main goals, dreams, or plans for your future?", x.future_goals],
 		["Is there anything else you would like the MHPSS team to know about your wellbeing or support needs?", x.additional_support_needs],
 	]
-	return rows.filter(([, value]) => isAnswered(value))
+	return rows.map(([question, value]) => [question, displayAnswer(value)])
 })
 
 const status = createResource({ url: "krcti_mhpss.api.records.set_case_status", onSuccess: load })
