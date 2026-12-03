@@ -352,7 +352,6 @@ const survey = computed(() => {
 		["Have you been abandoned or neglected by your family?", x.family_abandonment_neglect],
 		["Have you been a victim of domestic abuse?", x.domestic_abuse_victim],
 		["How many people depend on you for financial or other support?", x.dependants],
-		["Would you like to describe your current home or living situation?", x.domestic_situation],
 		["Have you been affected by conflict or a disaster?", [x.conflict_exposure, x.exposure_details].filter(Boolean).join(": ")],
 		["What are your main goals, dreams, or plans for your future?", x.future_goals],
 		["Is there anything else you would like the MHPSS team to know about your wellbeing or support needs?", x.additional_support_needs],

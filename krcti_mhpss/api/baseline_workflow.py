@@ -19,7 +19,7 @@ SHORT_FIELDS = (
 )
 LONG_FIELDS = (
     "declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other",
-    "domestic_situation", "exposure_details", "future_goals", "additional_support_needs", "prior_mhpss_experience",
+    "exposure_details", "future_goals", "additional_support_needs", "prior_mhpss_experience",
 )
 NUMBER_FIELDS = ("dependants", "number_of_children")
 CHECK_FIELDS = ("interest_in_support", "willingness_for_followup")
@@ -33,7 +33,6 @@ REQUIRED_FIELDS = {
     "preferred_support_type": "Preferred support type",
     "coping_behaviour": "Coping behaviour rating",
     "marital_status": "Marital status",
-    "domestic_situation": "Domestic situation",
     "conflict_exposure": "Conflict or disaster exposure",
     "prior_mhpss_participation": "Previous MHPSS participation",
 }

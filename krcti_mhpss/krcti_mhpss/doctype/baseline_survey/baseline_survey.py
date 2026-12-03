@@ -14,7 +14,6 @@ REQUIRED = {
     "preferred_support_type": "Preferred support type",
     "coping_behaviour": "Coping behaviour rating",
     "marital_status": "Marital status",
-    "domestic_situation": "Domestic situation",
     "conflict_exposure": "Conflict or disaster exposure",
     "prior_mhpss_participation": "Previous MHPSS participation",
 }
@@ -69,7 +68,7 @@ class BaselineSurvey(Document):
             "client_id", "cycle", "status", "consent", "declined_reason", "wellbeing_self_rating", "stress_frequency",
             "main_concerns", "main_concerns_other", "support_availability", "coping_ability", "coping_behaviour",
             "coping_behaviour_other", "preferred_support_type", "interest_in_support", "willingness_for_followup",
-            "marital_status", "dependants", "domestic_situation", "conflict_exposure", "exposure_details",
+            "marital_status", "dependants", "conflict_exposure", "exposure_details",
             "prior_mhpss_participation", "prior_mhpss_experience",
             "completed_by", "completed_on", "submitted_via", "email_sent_to", "token_hash", "token_expires_on",
         )
@@ -116,7 +115,7 @@ class BaselineSurvey(Document):
             frappe.throw(_("Describe your previous MHPSS session experience."))
         if self.prior_mhpss_participation != "Yes":
             self.prior_mhpss_experience = ""
-        for field in ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other", "domestic_situation", "exposure_details", "prior_mhpss_experience"):
+        for field in ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other", "exposure_details", "prior_mhpss_experience"):
             if len(str(self.get(field) or "")) > 2000:
                 frappe.throw(_("{0} cannot exceed 2000 characters.").format(field.replace("_", " ")))
         concerns = [part.strip() for part in str(self.main_concerns or "").split(",") if part.strip()]

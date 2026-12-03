@@ -581,7 +581,7 @@ function archivedBaselineRows(survey) {
 		["How many children do you have?", survey.number_of_children], ["What are the ages of your children?", survey.children_ages],
 		["Family status", survey.family_status], ["Have you been abandoned or neglected by your family?", survey.family_abandonment_neglect],
 		["Have you been a victim of domestic abuse?", survey.domestic_abuse_victim], ["How many people depend on you for financial or other support?", survey.dependants],
-		["Would you like to describe your current home or living situation?", survey.domestic_situation], ["Have you been affected by conflict or a disaster?", survey.conflict_exposure],
+		["Have you been affected by conflict or a disaster?", survey.conflict_exposure],
 		["Exposure details", survey.exposure_details],
 		["What are your main goals, dreams, or plans for your future?", survey.future_goals],
 		["Is there anything else you would like the MHPSS team to know about your wellbeing or support needs?", survey.additional_support_needs],
@@ -620,7 +620,6 @@ const surveyGroups = computed(() => {
 			["Have you been abandoned or neglected by your family?", s.family_abandonment_neglect],
 			["Have you been a victim of domestic abuse?", s.domestic_abuse_victim],
 			["How many people depend on you for financial or other support?", s.dependants],
-			["Would you like to describe your current home or living situation?", s.domestic_situation],
 			["Have you been affected by conflict or a disaster?", [s.conflict_exposure, s.exposure_details].filter(Boolean).join(": "), true],
 		] },
 		{ title: "Coping & wellbeing", icon: HeartPulse, rows: [

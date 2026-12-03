@@ -352,7 +352,8 @@
   {
    "fieldname": "domestic_situation",
    "fieldtype": "Small Text",
-   "label": "Domestic situation"
+   "label": "Legacy home situation response",
+   "hidden": 1
   },
   {
    "fieldname": "conflict_exposure",

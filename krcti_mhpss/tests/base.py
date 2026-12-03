@@ -25,7 +25,7 @@ def survey_data(client, **extra):
         "support_availability": "Partial", "coping_ability": "Moderate", "interest_in_support": 1,
         "preferred_support_type": "Individual", "willingness_for_followup": 1,
         "coping_behaviour": "Talks to a friend", "marital_status": "Single", "dependants": 0,
-        "domestic_situation": "Lives with relatives", "conflict_exposure": "No", **extra,
+        "conflict_exposure": "No", **extra,
     }
 
 

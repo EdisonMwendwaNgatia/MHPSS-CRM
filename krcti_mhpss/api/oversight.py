@@ -199,6 +199,7 @@ def programme_client_detail(name=None):
         survey = frappe.get_doc("Baseline Survey", row.name).as_dict()
         survey.pop("token_hash", None)
         survey.pop("token_expires_on", None)
+        survey.pop("domestic_situation", None)
         client["baseline_surveys"].append(survey)
     client["baseline_survey"] = client["baseline_surveys"][0] if client["baseline_surveys"] else None
     appointments = frappe.get_all("Appointment", filters={"client_id": name}, fields=[
@@ -791,7 +792,7 @@ def programme_analysis():
         "support_availability", "coping_ability", "coping_behaviour", "coping_behaviour_other", "future_goals",
         "interest_in_support", "preferred_support_type", "willingness_for_followup", "additional_support_needs",
         "marital_status", "has_children", "number_of_children", "children_ages", "family_status",
-        "family_abandonment_neglect", "domestic_abuse_victim", "dependants", "domestic_situation", "conflict_exposure", "exposure_details",
+        "family_abandonment_neglect", "domestic_abuse_victim", "dependants", "conflict_exposure", "exposure_details",
     )
     for client in clients:
         survey = verified_by_client.get(client.name)
