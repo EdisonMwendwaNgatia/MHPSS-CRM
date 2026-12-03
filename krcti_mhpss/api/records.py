@@ -21,7 +21,7 @@ CASE_STATUSES = ("Active", "Follow-Up Pending", "Closed")
 
 BASELINE_SHORT = (
 	"wellbeing_self_rating", "stress_frequency", "support_availability", "coping_ability", "coping_behaviour", "preferred_support_type",
-	"marital_status", "conflict_exposure", "has_children", "family_status", "family_abandonment_neglect", "domestic_abuse_victim",
+	"marital_status", "conflict_exposure", "has_children", "family_status", "family_abandonment_neglect", "domestic_abuse_victim", "prior_mhpss_participation",
 )
 BASELINE_LONG = ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other", "domestic_situation", "exposure_details", "future_goals", "additional_support_needs", "children_ages")
 BASELINE_NUMBERS = ("dependants", "number_of_children")

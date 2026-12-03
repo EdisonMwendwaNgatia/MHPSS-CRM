@@ -16,6 +16,7 @@ REQUIRED = {
     "marital_status": "Marital status",
     "domestic_situation": "Domestic situation",
     "conflict_exposure": "Conflict or disaster exposure",
+    "prior_mhpss_participation": "Previous MHPSS participation",
 }
 
 
@@ -54,12 +55,16 @@ class BaselineSurvey(Document):
         before = self.get_doc_before_save()
         if not before:
             return
-        if before.review_status == "Verified":
+        admin = is_admin()
+        if before.review_status == "Verified" and not admin:
             frappe.throw(_("This verified baseline is permanently locked."), frappe.PermissionError)
         if before.status not in ("Completed", "Declined"):
             return
-        if not getattr(frappe.flags, "allow_baseline_review", False) and not is_admin():
+        if not getattr(frappe.flags, "allow_baseline_review", False) and not admin:
             frappe.throw(_("This submitted survey is locked."), frappe.PermissionError)
+        # System Managers may correct submitted and verified survey answers in Desk.
+        if admin:
+            return
         protected = (
             "client_id", "cycle", "status", "consent", "declined_reason", "wellbeing_self_rating", "stress_frequency",
             "main_concerns", "main_concerns_other", "support_availability", "coping_ability", "coping_behaviour",
@@ -96,8 +101,14 @@ class BaselineSurvey(Document):
             "preferred_support_type": {"Individual counselling", "Group session", "Stress management", "Peer support", "Referral services", "Psychoeducation"},
             "marital_status": {"Single", "Married", "Separated", "Divorced", "Widowed", "Other"},
             "conflict_exposure": {"Yes", "No", "Prefer not to say"},
+            "prior_mhpss_participation": {"Yes", "No"},
         }
+        before = self.get_doc_before_save()
         for field, allowed in options.items():
+            if field == "prior_mhpss_participation" and not self.get(field) and before and is_admin():
+                # Existing baselines predate this question; allow a System
+                # Manager to edit another answer without backfilling it first.
+                continue
             if self.get(field) not in allowed:
                 frappe.throw(_("Choose a valid option for {0}.").format(field.replace("_", " ")))
         for field in ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other", "domestic_situation", "exposure_details"):
@@ -113,6 +124,10 @@ class BaselineSurvey(Document):
     def check_completion(self):
         if self.consent != "Consented" or self.status != "Completed":
             return
-        missing = [label for name, label in REQUIRED.items() if not self.get(name)]
+        before = self.get_doc_before_save()
+        missing = [
+            label for name, label in REQUIRED.items()
+            if not self.get(name) and not (name == "prior_mhpss_participation" and before and is_admin())
+        ]
         if missing:
             frappe.throw(_("Complete these answers before marking the survey as Completed: {0}").format(", ".join(missing)))

@@ -37,6 +37,7 @@
   "coping_ability",
   "coping_behaviour",
   "coping_behaviour_other",
+  "prior_mhpss_participation",
   "future_goals",
   "sec_support",
   "interest_in_support",
@@ -238,6 +239,12 @@
    "label": "Other coping mechanism",
    "depends_on": "eval:doc.coping_behaviour==\"Other\"",
    "mandatory_depends_on": "eval:doc.coping_behaviour==\"Other\""
+  },
+  {
+   "fieldname": "prior_mhpss_participation",
+   "fieldtype": "Select",
+   "label": "Have you ever participated in a Mental Health and Psychosocial support session before?",
+   "options": "\nYes\nNo"
   },
   {
    "fieldname": "future_goals",

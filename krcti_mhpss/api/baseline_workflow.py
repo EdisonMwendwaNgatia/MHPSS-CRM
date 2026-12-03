@@ -15,7 +15,7 @@ from krcti_mhpss.utils import COUNSELLOR, KRCTI_PM, WOC_PM, require_roles
 
 SHORT_FIELDS = (
     "wellbeing_self_rating", "stress_frequency", "support_availability", "coping_ability", "coping_behaviour",
-    "preferred_support_type", "marital_status", "conflict_exposure",
+    "preferred_support_type", "marital_status", "conflict_exposure", "prior_mhpss_participation",
 )
 LONG_FIELDS = (
     "declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other",
@@ -35,6 +35,7 @@ REQUIRED_FIELDS = {
     "marital_status": "Marital status",
     "domestic_situation": "Domestic situation",
     "conflict_exposure": "Conflict or disaster exposure",
+    "prior_mhpss_participation": "Previous MHPSS participation",
 }
 SELECTS = {
     "wellbeing_self_rating": {"Bad", "Fair", "Good", "Very good", "Excellent"},
@@ -49,6 +50,7 @@ SELECTS = {
     "family_abandonment_neglect": {"Yes", "No"},
     "domestic_abuse_victim": {"Yes", "No"},
     "conflict_exposure": {"Yes", "No", "Prefer not to say"},
+    "prior_mhpss_participation": {"Yes", "No"},
 }
 
 
