@@ -713,6 +713,8 @@ function entryDetails(entry) {
 	const items = [
 		{ label: "Mode of counselling", value: entry.mode_of_contact },
 		{ label: "Session details", value: entry.session_details, wide: true },
+		{ label: "Challenges experienced by the participant / scholar", value: entry.participant_challenges, wide: true },
+		{ label: "Challenges experienced by the counsellor", value: entry.counsellor_challenges, wide: true },
 		{ label: "Presenting issues", value: issueText(entry.presenting_issues) },
 		{ label: "Issue subclassifications", value: entry.issue_subclassifications, wide: true },
 		{ label: "Interventions applied", value: entry.interventions_applied, wide: true },

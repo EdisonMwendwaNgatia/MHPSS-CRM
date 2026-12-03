@@ -32,6 +32,8 @@
   "notes",
   "sec_record",
   "session_details",
+  "participant_challenges",
+  "counsellor_challenges",
   "presenting_issues",
   "issue_subclassifications",
   "interventions_applied",
@@ -215,6 +217,16 @@
    "fieldname": "session_details",
    "fieldtype": "Small Text",
    "label": "Session details"
+  },
+  {
+   "fieldname": "participant_challenges",
+   "fieldtype": "Small Text",
+   "label": "Challenges experienced by the participant / scholar"
+  },
+  {
+   "fieldname": "counsellor_challenges",
+   "fieldtype": "Small Text",
+   "label": "Challenges experienced by the counsellor"
   },
   {
    "fieldname": "presenting_issues",

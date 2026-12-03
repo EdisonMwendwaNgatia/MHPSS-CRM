@@ -32,7 +32,7 @@ APPOINTMENT_FIELDS = ("date_time", "duration_minutes", "session_type", "mode_of_
 APPOINTMENT_DETAIL = (
     "name", "client_id", "client_name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "end_time",
     "duration_minutes", "session_type", "mode_of_contact", "location", "notes", "status",
-    "session_details", "presenting_issues", "issue_subclassifications", "interventions_applied",
+    "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied",
     "referrals_made", "urgency_level", "risk_assessment", "needs_follow_up", "follow_up_plan",
     "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues",
     "followup_evident_changes_present", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness",
@@ -54,7 +54,7 @@ def _referral_rows(appointment_name):
         row["to_name"] = frappe.db.get_value("User", row.to_counsellor, "full_name") or row.to_counsellor
     return rows
 SESSION_RECORD_TEXT = (
-    "session_details", "presenting_issues", "issue_subclassifications", "interventions_applied",
+    "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied",
     "referrals_made", "risk_assessment", "needs_follow_up", "follow_up_plan", "progress_previous_goals",
     "followup_goals_discussed", "followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_evident_changes",
     "followup_coping_support", "followup_support_effectiveness", "followup_additional_support",

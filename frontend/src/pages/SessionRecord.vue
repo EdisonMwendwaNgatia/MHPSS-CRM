@@ -292,6 +292,11 @@
 							</div>
 
 							<!-- Interventions -->
+							<div v-else-if="currentSection.key === 'challenges'" class="max-w-2xl space-y-5">
+								<div><label class="lbl" for="f-participant_challenges">Challenges experienced by the participant / scholar</label><textarea id="f-participant_challenges" v-model="form.participant_challenges" class="field" rows="4" placeholder="Describe challenges the participant or scholar experienced." /></div>
+								<div><label class="lbl" for="f-counsellor_challenges">Challenges experienced by the counsellor</label><textarea id="f-counsellor_challenges" v-model="form.counsellor_challenges" class="field" rows="4" placeholder="Describe challenges encountered while supporting the participant." /></div>
+							</div>
+							<!-- Interventions -->
 							<div v-else-if="currentSection.key === 'interventions'" class="max-w-2xl space-y-5">
 								<div><label class="lbl" for="f-interventions_applied">Interventions applied<span class="req" aria-hidden="true"> *</span></label><textarea id="f-interventions_applied" v-model="form.interventions_applied" class="field" rows="5" /></div>
 								<div><label class="lbl" for="f-referrals_made">Referrals made</label><textarea id="f-referrals_made" v-model="form.referrals_made" class="field" rows="4" placeholder="Enter referral or write None" /></div>
@@ -458,7 +463,7 @@ function presentingText(value) {
 const initials = (fullName) => (fullName || "Client").split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 const modeDropdownOpen = ref(false)
 const recordFields = [
-	"mode_of_contact", "session_details", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made",
+	"mode_of_contact", "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made",
 	"urgency_level", "risk_assessment", "needs_follow_up", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed",
 	"followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_evident_changes", "followup_coping_support",
 	"followup_support_effectiveness", "followup_additional_support", "followup_mood_affect", "followup_mood_other", "followup_wellbeing_rating", "followup_stress_frequency",
@@ -466,7 +471,7 @@ const recordFields = [
 	"followup_takeaways", "next_session_focus", "followup_action",
 ]
 const form = reactive({
-	mode_of_contact: "", session_details: "", presenting_issues: "", issue_subclassifications: "", interventions_applied: "", needs_follow_up: "",
+	mode_of_contact: "", session_details: "", participant_challenges: "", counsellor_challenges: "", presenting_issues: "", issue_subclassifications: "", interventions_applied: "", needs_follow_up: "",
 	referrals_made: "", urgency_level: "", risk_assessment: "", follow_up_plan: "",
 	progress_previous_goals: "", followup_goals_discussed: "", followup_challenges: "", followup_new_issues_present: "",
 	followup_new_issues: "", followup_new_presenting_issues: "", followup_evident_changes_present: "", followup_evident_changes: "", followup_coping_support: "", followup_support_effectiveness: "",
@@ -648,6 +653,7 @@ const sections = computed(() => {
 		list.push(
 			{ key: "mode", title: "Mode of counselling", heading: "Mode of counselling", description: "Choose how this first counselling session is being held." },
 			{ key: "presenting", title: "Presenting issues", heading: "Presenting issues", description: "Record what brought the client in and what was discussed." },
+			{ key: "challenges", title: "Challenges", heading: "Challenges experienced", description: "Record challenges reported by the participant and challenges encountered by the counsellor." },
 			{ key: "interventions", title: "Interventions", heading: "Interventions", description: "Record the support given and any referrals made." },
 			{ key: "urgency", title: "Urgency and risk", heading: "Urgency and risk", description: "Record how urgent the case is and the risk assessment." },
 		)
@@ -748,6 +754,8 @@ const facts = (item) => item.session_type === "Group Session"
 	]
 	: [
 		["Presenting issues", presentingText(item.presenting_issues)],
+		["Challenges experienced by the participant / scholar", item.participant_challenges, true],
+		["Challenges experienced by the counsellor", item.counsellor_challenges, true],
 		["Issue subclassifications", item.issue_subclassifications],
 		["Interventions applied", item.interventions_applied],
 		["Referrals made", item.referrals_made],
