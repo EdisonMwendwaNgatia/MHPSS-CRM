@@ -177,8 +177,13 @@
 						<p v-if="currentSection.description" class="mb-6 mt-1 text-sm text-[#737780]">{{ currentSection.description }}</p>
 
 						<fieldset class="m-0 min-w-0 border-0 p-0">
+							<div v-if="currentSection.key === 'groupdetails'" class="max-w-2xl">
+								<label class="lbl" for="f-group-session-details">Session details <span class="req" aria-hidden="true">*</span></label>
+								<textarea id="f-group-session-details" v-model="form.session_details" class="field" rows="8" placeholder="Record the shared topics, support provided, and outcomes for this group session." />
+								<p class="mt-2 text-xs text-[#5B616B]">This shared record will appear in the case history of every participant.</p>
+							</div>
 							<!-- Case history -->
-							<div v-if="currentSection.key === 'history'">
+							<div v-else-if="currentSection.key === 'history'">
 								<ol v-if="history.length" class="divide-y divide-[#ECEDEF] overflow-hidden rounded-xl border border-[#E4E6EA]">
 									<li v-for="item in history" :key="item.name">
 										<details v-if="item.status === 'Completed'" class="hist" :open="item.name === latestName">
@@ -494,6 +499,7 @@ const resource = createResource({
 const record = computed(() => resource.data?.appointment)
 const isFollowUp = computed(() => record.value?.session_type === "Follow-Up")
 const isTermination = computed(() => record.value?.session_type === "Termination")
+const isGroupSession = computed(() => record.value?.session_type === "Group Session")
 const activeCounselingModes = computed(() => isFollowUp.value ? followUpCounselingModes : firstSessionCounselingModes)
 const selectedPresentingIssues = computed(() => {
 	try {
@@ -548,7 +554,8 @@ const saver = createResource({
 	onSuccess() { router.replace({ name: "SessionRecords" }) },
 })
 function save() {
-	saver.submit({ name: name.value, data: Object.fromEntries(recordFields.map((field) => [field, form[field]])) })
+	const data = isGroupSession.value ? { session_details: form.session_details } : Object.fromEntries(recordFields.map((field) => [field, form[field]]))
+	saver.submit({ name: name.value, data })
 }
 function onAudioUploaded(file) {
 	uploadedAudio.value = file?.file_url || ""
@@ -620,6 +627,7 @@ const REQUIRED = {
 
 const sections = computed(() => {
 	const client = record.value?.client_name || "this client"
+	if (canSave.value && isGroupSession.value) return [{ key: "groupdetails", title: "Session details", heading: "Session details", description: `Record the shared details for this group session with ${client} and the other participants.` }]
 	const list = [
 		{ key: "history", title: "Case history", heading: "Case history", description: `Chronological history for ${client}. Review earlier sessions before recording this one.` },
 	]
@@ -658,6 +666,7 @@ watch(step, (value) => {
 })
 
 const sectionComplete = (section) => {
+	if (section.key === "groupdetails") return Boolean(form.session_details.trim())
 	if (section.key === "concerns") {
 		return [
 			form.followup_new_issues_present,
@@ -709,6 +718,7 @@ const banner = computed(() => {
 	if (r.status === "Completed") return { text: "This session has been recorded. The summary is locked and read-only.", label: "Recorded", pill: TONES.green }
 	if (r.status === "Cancelled") return { text: "This appointment was cancelled, so it cannot be recorded.", label: "Cancelled", pill: TONES.gray }
 	if (!canManage.value) return { text: `This appointment was referred to ${r.counsellor_name || r.counsellor_id} and is now on their schedule.`, label: "Referred", pill: TONES.blue }
+	if (r.session_type === "Group Session") return { text: "Record the shared session details. Saving will complete this group session for every participant.", label: "Group session", pill: TONES.blue }
 	if (r.session_type === "Termination") return { text: "Review the case history, then record the termination session. Saving this session will close the case.", label: "Scheduled", pill: TONES.blue }
 	return r.overdue
 		? { text: "This session has passed. Review the case history, then record it below.", label: "Overdue", pill: TONES.amber }
@@ -723,7 +733,9 @@ const latestName = computed(() => {
 	return done.length ? [...done].sort((a, b) => String(b.date_time).localeCompare(String(a.date_time)))[0].name : ""
 })
 
-const facts = (item) => item.session_type === "Follow-Up"
+const facts = (item) => item.session_type === "Group Session"
+	? [["Group session details", item.session_details, true]]
+	: item.session_type === "Follow-Up"
 	? [
 		["Mode of counseling", item.mode_of_contact],
 		["How the client has been feeling since the last session", item.session_details, true],

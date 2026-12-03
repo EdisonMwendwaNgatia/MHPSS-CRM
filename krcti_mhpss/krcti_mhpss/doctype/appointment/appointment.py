@@ -69,7 +69,22 @@ class Appointment(Document):
         )
         if pending_for_client:
             frappe.throw(_("This client already has a scheduled appointment. Complete or cancel it before booking another."))
-        if self.mode_of_contact not in GROUP_MODES:
+        if self.group_session_id:
+            same_slot = frappe.get_all(
+                "Appointment",
+                filters={
+                    "counsellor_id": self.counsellor_id,
+                    "date_time": get_datetime(self.date_time),
+                    "status": "Scheduled",
+                    "name": ["!=", self.name or ""],
+                },
+                fields=["name", "group_session_id", "mode_of_contact"],
+                limit=0,
+            )
+            clashes = [row for row in same_slot if row.group_session_id != self.group_session_id and row.mode_of_contact not in GROUP_MODES]
+            if clashes:
+                frappe.throw(_("You already have an appointment at this time."))
+        elif self.mode_of_contact not in GROUP_MODES:
             clash = frappe.db.exists(
                 "Appointment",
                 {
@@ -107,6 +122,10 @@ class Appointment(Document):
         if self.status == "Completed" and before.status != "Completed":
             if self.date_time and get_datetime(self.date_time) > now_datetime():
                 frappe.throw(_("An appointment in the future cannot be marked as Completed."))
+            if self.session_type == "Group Session":
+                if not (self.session_details or "").strip():
+                    frappe.throw(_("Complete the session details field before saving the group session."))
+                return
             required = (
                 ("session_details", "risk_assessment", "followup_takeaways")
                 if self.session_type == "Follow-Up"

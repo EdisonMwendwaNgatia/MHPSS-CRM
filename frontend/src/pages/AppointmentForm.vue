@@ -42,7 +42,7 @@
 				aria-label="Client"
 			>
 				<div class="text-sm text-[#2B2F36]">
-					<strong class="mr-1">Client:</strong><span>{{ banner.text }}</span>
+						<strong class="mr-1">{{ groupMode ? "Group:" : "Client:" }}</strong><span>{{ banner.text }}</span>
 				</div>
 				<span class="rounded-full px-3 py-1 text-xs font-semibold" :class="banner.pill">{{
 					banner.label
@@ -115,6 +115,10 @@
 
 					<!-- 1. Client -->
 					<div v-if="currentSection.key === 'client'" class="max-w-xl">
+						<label v-if="isNew && !pinnedClient" class="mb-5 flex cursor-pointer items-start gap-3 rounded-lg border border-[#E4E6EA] bg-[#FAFAFB] p-4">
+							<input v-model="groupMode" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#C8102E]" @change="toggleGroupMode" />
+							<span><span class="block text-sm font-semibold text-[#2B2F36]">Book as a group session</span><span class="mt-1 block text-xs text-[#5B616B]">Select two or more of your assigned clients for one shared session.</span></span>
+						</label>
 						<!-- Editing: fixed client -->
 						<div
 							v-if="!isNew"
@@ -135,7 +139,7 @@
 
 						<!-- Booking: chosen client -->
 						<div
-							v-else-if="chosen"
+							v-else-if="chosen && !groupMode"
 							class="flex items-center gap-3 rounded-[10px] border border-[#C8102E] bg-[#FFF8F9] p-4"
 						>
 							<span
@@ -182,6 +186,14 @@
 
 						<!-- Booking: search -->
 						<div v-else>
+							<div v-if="groupMode && groupClients.length" class="mb-4 space-y-2">
+								<div v-for="row in groupClients" :key="row.name" class="flex items-center gap-3 rounded-lg border border-[#C8102E] bg-[#FFF8F9] p-3">
+									<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCE8EB] text-xs font-semibold text-[#A10E24]">{{ initials(row.full_name) }}</span>
+									<span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-[#2B2F36]">{{ row.full_name }}</span><span class="block truncate text-xs text-[#5B616B]">{{ [row.scholar_code, row.institution].filter(Boolean).join(" · ") }}</span></span>
+									<button type="button" class="rounded px-2 py-1 text-xs font-semibold text-[#A10E24] hover:bg-[#FCE8EB]" @click="removeGroupClient(row.name)">Remove</button>
+								</div>
+								<p class="text-xs text-[#5B616B]">{{ groupClients.length }} selected · choose at least 2 clients</p>
+							</div>
 							<label for="client-search" class="lbl"
 								>Find a client <span class="req">*</span></label
 							>
@@ -211,7 +223,8 @@
 									<button
 										type="button"
 										class="flex min-h-11 w-full items-center gap-3 rounded-[10px] border border-[#D5D8DE] px-3.5 py-2.5 text-left transition hover:border-[#C8102E]"
-										@click="choose(row)"
+									:disabled="groupMode && groupClients.some((client) => client.name === row.name)"
+									@click="groupMode ? addGroupClient(row) : choose(row)"
 									>
 										<span
 											class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F4F5F7] text-xs font-semibold text-[#5B616B]"
@@ -437,7 +450,8 @@
 
 					<!-- 3. Session details -->
 					<div v-else-if="currentSection.key === 'details'" class="max-w-xl space-y-6">
-						<fieldset class="m-0 border-0 p-0">
+						<div v-if="groupMode" class="rounded-lg border border-[#E4E6EA] bg-[#FAFAFB] p-4 text-sm text-[#2B2F36]"><span class="block font-semibold">Group Session</span><span class="mt-1 block text-xs text-[#5B616B]">One shared session record will be added to every selected client.</span></div>
+						<fieldset v-else class="m-0 border-0 p-0">
 							<legend class="lbl">Session type <span class="req">*</span></legend>
 							<div class="grid gap-2 sm:grid-cols-2">
 								<label
@@ -525,6 +539,7 @@
 						{{ formError }}
 					</p>
 					<ErrorMessage class="mt-5" :message="saver.error" />
+					<ErrorMessage class="mt-5" :message="groupSaver.error" />
 
 					<div
 						class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E6EA] pt-5"
@@ -600,6 +615,8 @@ const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const loading = ref(false);
 const clientLabel = ref("");
 const clientId = ref("");
+const groupMode = ref(false);
+const groupClients = ref([]);
 const pinnedClient = computed(() => isNew.value && Boolean(route.query.client));
 
 // Options may be plain strings or { label, value } objects
@@ -725,6 +742,27 @@ function choose(row) {
 	clientId.value = row.name;
 	found.value = [];
 }
+function toggleGroupMode() {
+	if (groupMode.value) {
+		if (chosen.value) groupClients.value = [chosen.value];
+		chosen.value = null;
+		clientId.value = "";
+		form.session_type = "Group Session";
+	} else {
+		chosen.value = groupClients.value[0] || null;
+		clientId.value = chosen.value?.name || "";
+		groupClients.value = [];
+		form.session_type = "";
+	}
+}
+function addGroupClient(row) {
+	if (!groupClients.value.some((client) => client.name === row.name)) groupClients.value.push(row);
+	found.value = [];
+	term.value = "";
+}
+function removeGroupClient(clientName) {
+	groupClients.value = groupClients.value.filter((client) => client.name !== clientName);
+}
 
 // Editing
 const existing = createResource({
@@ -777,13 +815,18 @@ const saver = createResource({
 		router.replace({ name: "Appointments" });
 	},
 });
+const groupSaver = createResource({
+	url: "krcti_mhpss.api.records.save_group_appointment",
+	onSuccess() { router.replace({ name: "Appointments" }); },
+});
 const canSubmit = computed(
-	() => !!(clientId.value && form.date_time && form.session_type && form.mode_of_contact),
+	() => !!((groupMode.value ? groupClients.value.length >= 2 : clientId.value) && form.date_time && form.session_type && form.mode_of_contact),
 );
 
 function save() {
 	if (!canSubmit.value) return;
-	saver.submit({ name: apptName.value || undefined, client: clientId.value, data: toValues() });
+	if (groupMode.value) groupSaver.submit({ clients: groupClients.value.map((client) => client.name), data: toValues() });
+	else saver.submit({ name: apptName.value || undefined, client: clientId.value, data: toValues() });
 }
 
 // ---- Wizard ----
@@ -828,9 +871,9 @@ const sections = computed(() => [
 const currentSection = computed(() => sections.value[step.value - 1]);
 
 const complete = (key) => {
-	if (key === "client") return !!clientId.value;
+	if (key === "client") return groupMode.value ? groupClients.value.length >= 2 : !!clientId.value;
 	if (key === "schedule") return !!form.date_time;
-	if (key === "details") return !!(form.session_type && form.mode_of_contact);
+	if (key === "details") return !!((groupMode.value || form.session_type) && form.mode_of_contact);
 	return true;
 };
 const isDone = (section, index) => {
@@ -864,7 +907,7 @@ function submit() {
 	if (missing !== -1) {
 		step.value = missing + 1;
 		formError.value = {
-			client: "Choose a client before saving.",
+			client: groupMode.value ? "Select at least two clients for a group session." : "Choose a client before saving.",
 			schedule: "Choose a date and time before saving.",
 			details: "Choose a session type and mode of contact before saving.",
 		}[sections.value[missing].key];
@@ -901,7 +944,7 @@ const modeLabel = computed(
 );
 
 const summary = computed(() => [
-	["Client", clientDisplay.value],
+	[groupMode.value ? "Clients" : "Client", groupMode.value ? groupClients.value.map((client) => `${client.full_name} (${client.scholar_code || client.name})`).join(", ") : clientDisplay.value],
 	["When", whenLabel.value],
 	["Duration", form.duration_minutes ? `${Number(form.duration_minutes) || 60} minutes` : ""],
 	["Session type", sessionTypeLabel.value],
@@ -922,7 +965,9 @@ const banner = computed(() => {
 			label: "Client fixed",
 			pill: TONES.gray,
 		};
-	if (chosen.value)
+		if (groupMode.value)
+			return { text: groupClients.value.length ? `${groupClients.value.length} clients selected` : "Select at least two assigned clients.", label: "Group session", pill: TONES.green };
+		if (chosen.value)
 		return {
 			text: [chosen.value.full_name, chosen.value.scholar_code].filter(Boolean).join(" · "),
 			label: "Client selected",

@@ -58,7 +58,7 @@ class BaselineSurvey(Document):
             frappe.throw(_("This verified baseline is permanently locked."), frappe.PermissionError)
         if before.status not in ("Completed", "Declined"):
             return
-        if not getattr(frappe.flags, "allow_baseline_review", False):
+        if not getattr(frappe.flags, "allow_baseline_review", False) and not is_admin():
             frappe.throw(_("This submitted survey is locked."), frappe.PermissionError)
         protected = (
             "client_id", "cycle", "status", "consent", "declined_reason", "wellbeing_self_rating", "stress_frequency",

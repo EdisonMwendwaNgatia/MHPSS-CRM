@@ -22,6 +22,7 @@
   "end_time",
   "col_2",
   "session_type",
+  "group_session_id",
   "mode_of_contact",
   "location",
   "sec_status",
@@ -148,7 +149,15 @@
    "label": "Session type",
    "reqd": 1,
    "in_standard_filter": 1,
-   "options": "\nFirst Session\nFollow-Up\nTermination"
+   "options": "\nFirst Session\nFollow-Up\nTermination\nGroup Session"
+  },
+  {
+   "fieldname": "group_session_id",
+   "fieldtype": "Data",
+   "label": "Group session ID",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "mode_of_contact",

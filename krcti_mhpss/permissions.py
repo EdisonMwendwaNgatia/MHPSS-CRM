@@ -92,6 +92,11 @@ def _only_own(doc, ptype, user, owner):
 def client_has_permission(doc, ptype=None, user=None, **kwargs):
     user = user or frappe.session.user
 
+    # System Manager can edit client profiles from Desk. The matching write
+    # grant lives in the Client DocType permissions; this hook must not deny it.
+    if is_admin(user):
+        return True
+
     assigned = doc.get("assigned_counsellor")
     counsellor = is_counsellor(user)
     result = _only_own(doc, ptype, user, assigned) or (
@@ -115,8 +120,9 @@ def client_has_permission(doc, ptype=None, user=None, **kwargs):
 
 def baseline_has_permission(doc, ptype=None, user=None, **kwargs):
     if is_admin(user):
-        # The controller hook only denies access; Frappe still checks the
-        # System Manager role's DocType permissions for the requested action.
+        # Keep the System Manager on the admin path for Desk edits. Frappe's
+        # controller hook only denies access, so the DocType role permission
+        # must also grant write access.
         return True
     owner = frappe.db.get_value("Client", doc.get("client_id"), "assigned_counsellor") if doc.get("client_id") else None
     return _only_own(doc, ptype, user, owner) or (

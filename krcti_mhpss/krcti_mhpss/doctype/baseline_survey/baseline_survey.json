@@ -375,6 +375,7 @@
    "role": "System Manager",
    "permlevel": 0,
    "read": 1,
+   "write": 1,
    "create": 1,
    "delete": 1,
    "import": 1,

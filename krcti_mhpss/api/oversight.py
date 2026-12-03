@@ -339,6 +339,17 @@ def programme_manage_session(name=None, action=None, counsellor=None, reason=Non
     _programme_client(appointment.client_id)
     if appointment.status != "Scheduled":
         frappe.throw(_("Only scheduled sessions can be changed."))
+    members = [appointment]
+    if appointment.group_session_id:
+        members = [
+            frappe.get_doc("Appointment", row.name)
+            for row in frappe.get_all(
+                "Appointment", filters={"group_session_id": appointment.group_session_id, "status": "Scheduled"},
+                fields=["name"], order_by="client_id asc", limit=0,
+            )
+        ]
+        for member in members:
+            _programme_client(member.client_id)
     reason = " ".join(str(reason or "").split())
     if len(reason) < 3 or len(reason) > 2000:
         frappe.throw(_("Enter a reason of 3 to 2000 characters."))
@@ -349,23 +360,33 @@ def programme_manage_session(name=None, action=None, counsellor=None, reason=Non
         if counsellor == appointment.counsellor_id:
             frappe.throw(_("Choose a different counsellor."))
         original = appointment.counsellor_id
-        appointment.counsellor_id = counsellor
-        event = {"event_type": "Reassigned", "from_counsellor": original, "to_counsellor": counsellor}
+        event_type = "Reassigned"
+        for member in members:
+            member.counsellor_id = counsellor
     elif action == "cancel":
         original = appointment.counsellor_id
-        appointment.status = "Cancelled"
-        event = {"event_type": "Cancelled", "from_counsellor": original, "to_counsellor": None}
+        event_type = "Cancelled"
+        for member in members:
+            member.status = "Cancelled"
     else:
         frappe.throw(_("Choose reassign or cancel."))
-    appointment.append("management_history", {**event, "manager": frappe.session.user, "reason": reason, "event_time": now_datetime()})
     frappe.flags.allow_programme_session_management = True
     frappe.flags.programme_session_action = True
-    appointment.save(ignore_permissions=True)
-    frappe.flags.allow_programme_session_management = False
-    frappe.flags.programme_session_action = False
+    try:
+        for member in members:
+            member.append("management_history", {
+                "event_type": event_type, "from_counsellor": member.counsellor_id if action == "cancel" else original,
+                "to_counsellor": counsellor if action == "reassign" else None,
+                "manager": frappe.session.user, "reason": reason, "event_time": now_datetime(),
+            })
+            member.save(ignore_permissions=True)
+    finally:
+        frappe.flags.allow_programme_session_management = False
+        frappe.flags.programme_session_action = False
     from krcti_mhpss.permissions import write_audit_log
-    write_audit_log("Appointment reassigned" if action == "reassign" else "Appointment cancelled", appointment.name, "Session management", details=reason)
-    return {"name": appointment.name, "status": appointment.status, "counsellor_id": appointment.counsellor_id}
+    for member in members:
+        write_audit_log("Appointment reassigned" if action == "reassign" else "Appointment cancelled", member.name, "Session management", details=reason)
+    return {"name": appointment.name, "status": appointment.status if action == "cancel" else "Scheduled", "counsellor_id": counsellor if action == "reassign" else appointment.counsellor_id, "participants": len(members)}
 
 
 @frappe.whitelist()

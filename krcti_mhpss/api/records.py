@@ -375,6 +375,42 @@ def record_session(name=None, data=None):
     if client.case_status == "Closed":
         frappe.throw(_("Closed cases are read-only."))
     data = _data(data)
+    if doc.session_type == "Group Session":
+        _only(data, ("session_details",))
+        if not doc.group_session_id:
+            frappe.throw(_("This group session is missing its participant link. Contact support."))
+        members = frappe.get_all(
+            "Appointment",
+            filters={"group_session_id": doc.group_session_id},
+            fields=["name", "client_id", "counsellor_id", "date_time", "status"],
+            order_by="client_id asc",
+            limit=0,
+        )
+        if len(members) < 2 or any(member.counsellor_id != frappe.session.user for member in members):
+            frappe.throw(_("This group session is not assigned to you or is missing participants."), frappe.PermissionError)
+        if any(member.status != "Scheduled" for member in members):
+            frappe.throw(_("Every appointment in this group must still be scheduled before you can record the session."))
+        if any(get_datetime(member.date_time) > now_datetime() for member in members):
+            frappe.throw(_("A group session in the future cannot be recorded."))
+        participants = []
+        for member in members:
+            client_row = frappe.db.get_value("Client", member.client_id, ["scholar_code", "case_status"], as_dict=True)
+            if not client_row or client_row.case_status == "Closed":
+                frappe.throw(_("A closed or missing client case cannot be included in this group session."))
+            participants.append(client_row.scholar_code or member.client_id)
+        header = f"Group session completed with {len(members)} participants ({', '.join(participants)}).\n\nSession details:\n"
+        details = _long(data.get("session_details"), _("Session details"), max(1, 4000 - len(header)))
+        if not details:
+            frappe.throw(_("Complete the session details field before saving the group session."))
+        shared_details = header + details
+        for member in members:
+            appointment = frappe.get_doc("Appointment", member.name)
+            appointment.session_details = shared_details
+            appointment.status = "Completed"
+            appointment.overdue_notification_read = 0
+            appointment.save()
+            notify_programme_managers(appointment, "Session completed")
+        return {"name": doc.name, "status": "Completed", "group_session_id": doc.group_session_id, "participants": len(members)}
     allowed = SESSION_RECORD_TEXT
     _only(data, allowed + ("urgency_level", "mode_of_contact") + tuple(FOLLOWUP_SELECT_FIELDS) + tuple(FOLLOWUP_YN_FIELDS))
     required = (
@@ -470,12 +506,16 @@ def save_appointment(name=None, client=None, data=None):
     require_roles(COUNSELLOR)
     data = _data(data)
     _only(data, APPOINTMENT_FIELDS)
+    if data.get("session_type") == "Group Session" and not name:
+        frappe.throw(_("Use group booking to include multiple clients in a group session."))
 
     is_new = not name
     if name:
         doc = _appointment(name)
         if doc.status != "Scheduled":
             frappe.throw(_("Only a scheduled appointment can be edited."))
+        if doc.group_session_id:
+            frappe.throw(_("Group appointments must be changed from the group booking."))
     else:
         owner = _client_for_user(client)
         doc = frappe.new_doc("Appointment")
@@ -503,6 +543,56 @@ def save_appointment(name=None, client=None, data=None):
     if is_new and is_counsellor():
         notify_programme_managers(doc, "Appointment booked")
     return {"name": doc.name}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_group_appointment(clients=None, data=None):
+    """Book one group session against each assigned client so every case history gets its own entry."""
+    require_roles(COUNSELLOR)
+    client_names = frappe.parse_json(clients) if isinstance(clients, str) else clients
+    if not isinstance(client_names, list):
+        frappe.throw(_("Choose the clients for this group session."))
+    client_names = list(dict.fromkeys(str(name).strip() for name in client_names if str(name).strip()))
+    if len(client_names) < 2:
+        frappe.throw(_("A group session needs at least two clients."))
+    if len(client_names) > 50:
+        frappe.throw(_("A group session can include up to 50 clients."))
+    data = _data(data)
+    _only(data, APPOINTMENT_FIELDS)
+    if data.get("session_type") != "Group Session":
+        frappe.throw(_("Choose Group Session as the session type."))
+    when = _when(data.get("date_time"))
+    duration = _int(data.get("duration_minutes", 60), _("the duration"))
+    mode = _short(data.get("mode_of_contact"), _("Mode of contact"), 40)
+    if not when or not mode:
+        frappe.throw(_("Choose a date, time and mode of contact."))
+    group_id = frappe.generate_hash(length=16)
+    created = []
+    for client_name in client_names:
+        owner = _client_for_user(client_name)
+        if owner.assigned_counsellor != frappe.session.user:
+            frappe.throw(_("You can only include clients assigned to you."), frappe.PermissionError)
+        if owner.case_status == "Closed":
+            frappe.throw(_("Closed cases cannot be included in a group session."))
+        appointment = frappe.new_doc("Appointment")
+        appointment.update({
+            "client_id": owner.name,
+            "counsellor_id": frappe.session.user,
+            "date_time": when,
+            "duration_minutes": duration,
+            "session_type": "Group Session",
+            "group_session_id": group_id,
+            "mode_of_contact": mode,
+            "location": _short(data.get("location"), _("The location")) if data.get("location") else "",
+            "notes": _long(data.get("notes"), _("The notes"), 1000),
+            "overdue_notification_read": 0,
+            "overdue_notification_emailed": 0,
+        })
+        appointment.insert()
+        created.append(appointment)
+    for appointment in created:
+        notify_programme_managers(appointment, "Appointment booked")
+    return {"group_session_id": group_id, "appointments": [appointment.name for appointment in created]}
 
 
 @frappe.whitelist()
