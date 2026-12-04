@@ -89,9 +89,9 @@
    "fieldname": "review_status",
    "fieldtype": "Select",
    "label": "Review status",
-   "options": "Not Required\nPending Client\nAwaiting Review\nRejected\nVerified",
-   "default": "Not Required",
-   "read_only": 1,
+   "options": "Pending Client\nAwaiting Review\nRejected\nVerified",
+   "default": "Pending Client",
+   "permlevel": 1,
    "in_list_view": 1,
    "in_standard_filter": 1
   },
@@ -399,6 +399,12 @@
    "share": 1,
    "print": 1,
    "email": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
   },
   {
    "role": "MHPSS Counsellor",

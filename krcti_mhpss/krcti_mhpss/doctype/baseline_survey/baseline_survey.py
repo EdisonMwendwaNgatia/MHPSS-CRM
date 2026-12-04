@@ -24,6 +24,7 @@ class BaselineSurvey(Document):
         self.protect_stamps()
         self.check_client()
         self.check_lock()
+        self.check_review_status()
         self.apply_consent()
         self.check_values()
         self.check_completion()
@@ -74,6 +75,26 @@ class BaselineSurvey(Document):
         )
         if any(before.get(field) != self.get(field) for field in protected):
             frappe.throw(_("Submitted baseline answers cannot be changed during review."), frappe.PermissionError)
+
+    def check_review_status(self):
+        before = self.get_doc_before_save()
+        workflow = bool(
+            getattr(frappe.flags, "allow_baseline_review", False)
+            or getattr(frappe.flags, "allow_baseline_workflow", False)
+        )
+        if before and before.review_status != self.review_status and not is_admin() and not workflow:
+            frappe.throw(_("Only a System Manager or the baseline review workflow can change the review status."), frappe.PermissionError)
+        if self.review_status == "Verified":
+            if not is_admin() and not workflow:
+                frappe.throw(_("Only a System Manager or programme manager review can verify a baseline."), frappe.PermissionError)
+            if self.status not in ("Completed", "Declined"):
+                frappe.throw(_("Only a completed or declined baseline can be verified."))
+            if not self.verified_by or not self.verified_on:
+                self.verified_by = frappe.session.user
+                self.verified_on = now_datetime()
+        elif before and before.review_status == "Verified":
+            self.verified_by = None
+            self.verified_on = None
 
     def apply_consent(self):
         if self.consent == "Declined":

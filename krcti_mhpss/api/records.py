@@ -293,7 +293,7 @@ def record_baseline(client=None, data=None):
     doc = frappe.new_doc("Baseline Survey")
     doc.client_id = owner.name
     doc.cycle = 1 + frappe.db.count("Baseline Survey", {"client_id": owner.name})
-    doc.review_status = "Not Required"
+    doc.review_status = "Awaiting Review"
     doc.submitted_via = "Counsellor"
     doc.consent = data["consent"]
     if data["consent"] == "Declined":

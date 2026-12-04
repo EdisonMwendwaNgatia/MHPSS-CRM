@@ -101,14 +101,17 @@
 
 							<div class="sec-label">A. Programme delivery</div>
 							<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-								<!-- Pipeline as capsules -->
+								<!-- Pipeline as capsules (fill height = true percentage) -->
 								<article class="viz-card">
 									<header class="card-head"><div><h3 class="text-sm font-semibold">Programme pipeline</h3><p class="mt-0.5 text-xs text-[#858891]">From registration to delivered sessions</p></div></header>
 									<div class="flex h-56 items-stretch gap-3 px-5">
-										<div v-for="row in pipeline" :key="row.name" class="capsule" :title="`${row.name}: ${row.value} (${row.pct}%)`">
-											<div class="capsule-fill" :style="{ '--h': `${Math.max(row.pct, 14)}%`, background: grad(row.color, 'v') }">
-												<span class="capsule-badge">{{ row.value }}</span>
-											</div>
+										<div
+											v-for="row in pipeline" :key="row.name" class="capsule"
+											:style="{ '--h': `${row.pct}%`, '--min': row.value ? '6px' : '0px' }"
+											:title="`${row.name}: ${row.value} (${row.pct}%)`"
+										>
+											<span class="capsule-badge" :class="row.pct >= 80 ? 'capsule-badge-in' : 'capsule-badge-out'">{{ row.value }}</span>
+											<div class="capsule-fill" style="background: linear-gradient(0deg, #C8102E, #D93A52)"></div>
 										</div>
 									</div>
 									<div class="flex gap-3 px-5 pt-2">
@@ -121,10 +124,10 @@
 								<article class="viz-card">
 									<header class="card-head"><div><h3 class="text-sm font-semibold">Coverage rates</h3><p class="mt-0.5 text-xs text-[#858891]">How far each service reaches</p></div></header>
 									<div class="grid grid-cols-2 gap-3 px-5">
-										<div v-for="(row, i) in coverage" :key="row.name" class="tile" :class="i % 3 === 1 ? 'tile-yellow' : 'tile-purple'">
+										<div v-for="row in coverage" :key="row.name" class="tile tile-purple">
 											<span class="text-xs text-[#555860]">{{ row.name }}</span>
 											<strong class="mt-1 block text-2xl font-semibold leading-8 tabular-nums">{{ row.pct }}%</strong>
-											<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/70"><div class="bar-fill h-full rounded-full" :style="{ '--w': `${row.pct}%`, background: i % 3 === 1 ? '#C9A227' : '#C8102E' }"></div></div>
+											<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/70"><div class="bar-fill h-full rounded-full" :style="{ '--w': `${row.pct}%`, background: '#C8102E' }"></div></div>
 										</div>
 									</div>
 									<ul class="space-y-1 px-5 pb-5 pt-4 text-xs text-[#858891]"><li v-for="row in coverage" :key="row.name">{{ row.detail }}</li></ul>
@@ -264,19 +267,50 @@
 									</div>
 								</article>
 
-								<!-- Counsellors as a list with value pills -->
 								<article class="viz-card">
-									<header class="card-head"><div><h3 class="text-sm font-semibold">Counsellors and cases</h3><p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p></div></header>
-									<ul class="max-h-80 space-y-1 overflow-y-auto px-3 pb-4">
-										<li v-for="row in counsellorRows" :key="row.counsellor" class="row-hover flex items-center gap-3 rounded-2xl px-3 py-2.5">
-											<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F2C4CC] to-[#FCE8EB] text-xs font-semibold text-[#A10E24]">{{ initials(row.counsellor) }}</span>
-											<div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-[#33353A]">{{ row.counsellor }}</p><p class="text-[11px] text-[#858891]">{{ row.sessions }} sessions</p></div>
-											<div class="w-24 shrink-0"><div class="h-1.5 overflow-hidden rounded-full bg-[#ECEAE4]"><div class="h-full rounded-full bg-[#C8102E]" :style="{ width: `${row.clients / maxCounsellorClients * 100}%` }"></div></div></div>
-											<span class="value-pill">{{ row.clients }}<small>cases</small></span>
-										</li>
-										<li v-if="!counsellorRows.length" class="py-6 text-center text-sm text-[#858891]">No counsellor sessions recorded.</li>
-									</ul>
-								</article>
+  <header class="card-head">
+    <div>
+      <h3 class="text-sm font-semibold">Counsellors and cases</h3>
+      <p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p>
+    </div>
+    <span v-if="counsellorRows.length" class="chip">
+      {{ counsellorRows.length }} counsellors · {{ avgCasesPerCounsellor }} avg cases
+    </span>
+  </header>
+
+  <ul class="max-h-96 overflow-y-auto px-3 pb-4">
+    <li
+      v-for="(row, i) in counsellorRows"
+      :key="row.counsellor"
+      class="row-hover px-3 py-3"
+      :class="[
+        i === 0 ? 'bg-gradient-to-r from-[#FCE8EB] to-white rounded-2xl' : '',
+        i !== counsellorRows.length - 1 ? 'border-b border-[#ECEAE4]' : ''
+      ]"
+    >
+      <div class="flex items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium text-[#33353A]" :title="row.counsellor">
+            {{ row.counsellor }}
+          </p>
+        </div>
+        <div class="flex shrink-0 gap-2 text-center">
+          <div class="min-w-[48px] rounded-xl bg-[#FCE8EB] px-2.5 py-1.5 text-[#A10E24]">
+            <strong class="block text-sm leading-4 tabular-nums">{{ row.clients }}</strong>
+            <small class="text-[10px] font-semibold uppercase tracking-wide">cases</small>
+          </div>
+          <div class="min-w-[48px] rounded-xl bg-[#FFF4D9] px-2.5 py-1.5 text-[#A87814]">
+            <strong class="block text-sm leading-4 tabular-nums">{{ row.sessions }}</strong>
+            <small class="text-[10px] font-semibold uppercase tracking-wide">sessions</small>
+          </div>
+        </div>
+      </div>
+    </li>
+    <li v-if="!counsellorRows.length" class="py-6 text-center text-sm text-[#858891]">
+      No counsellor sessions recorded.
+    </li>
+  </ul>
+</article>
 							</div>
 
 							<article class="viz-card mt-4">
@@ -534,7 +568,6 @@ const TONE = {
 }
 // Soft fade used for bars and capsules ("h" = left→right, "v" = bottom→top)
 const grad = (color, dir = "h") => `linear-gradient(${dir === "v" ? "0deg" : "90deg"}, ${color}, ${color}AA)`
-const initials = (name) => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()
 const bubbleSize = (r) => Math.min(150, Math.round(58 + Math.sqrt(r.share) * 9))
 const bubbleStyle = (r, i) => {
 	const size = bubbleSize(r)
@@ -603,7 +636,6 @@ const clientGroupDefs = [
 	{ title: "C. Case management", color: "#C9A227", keys: ["assignment", "client-case_status", "client-referral_source"] },
 ]
 const OTHER_GROUP = { title: "D. Other", color: "#6B6A66" }
-const PIPE_COLORS = ["#C8102E", "#2F6F8F", "#C9A227", "#146C3A"]
 
 // ---- Data model ----
 const model = computed(() => {
@@ -654,7 +686,7 @@ const model = computed(() => {
 		{ name: "Counsellor assigned", value: c.assigned || 0 },
 		{ name: "Received sessions", value: s.clients_served || 0 },
 	]
-	const pipeline = steps.map((st, i) => ({ ...st, pct: pct(st.value, steps[0].value), color: PIPE_COLORS[i] }))
+	const pipeline = steps.map((st) => ({ ...st, pct: pct(st.value, steps[0].value) }))
 	const coverage = [
 		{ name: "Counsellor assignment", pct: pct(c.assigned, c.total), detail: `${c.assigned ?? 0} of ${c.total ?? 0} clients have a counsellor` },
 		{ name: "Baseline coverage", pct: pct(b.verified_clients, c.total), detail: `${b.verified_clients ?? 0} verified, consented baselines` },
@@ -763,7 +795,7 @@ const baselineCharts = computed(() => {
 	}
 	const ageChart = { title: "Age band", rows: Object.entries(rows.reduce((acc, row) => { const band = ageBand(row); if (band) acc[band] = (acc[band] || 0) + 1; return acc }, {})).sort(([a], [b]) => ["18–20", "21–24", "25–29", "30+"].indexOf(a) - ["18–20", "21–24", "25–29", "30+"].indexOf(b)).map(([name, count]) => ({ name, count, pct: total ? Math.round(count * 100 / total) : 0 })) }
 	return {
-		profile: [chart("Cohort", "cohort"), ageChart, chart("Gender", "gender"), chart("Institution", "institution"), chart("Programme", "course_programme"), chart("Level of study", "year_of_study")],
+		profile: [chart("Cohort", "cohort"), ageChart, chart("Gender", "gender"), chart("Institution", "institution"), chart("Programme", "course_programme"), chart("Level of study", "year_of_study", { map: (value) => /^year\s/i.test(value) ? value : `Year ${value}` })],
 		family: [{ title: "Vulnerability indicators (% Yes)", rows: [
 			...[["Has children", "has_children"], ["Abandoned or neglected", "family_abandonment_neglect"], ["Domestic abuse victim", "domestic_abuse_victim"], ["Conflict or disaster exposure", "conflict_exposure"], ["Has a disability", "disability_status"], ["Refugee status", "refugee_status"]].map(([name, field]) => {
 				const yesCount = rows.filter((row) => yes(row[field]) || row[field] === "Yes").length
@@ -874,6 +906,12 @@ const modeRows = computed(() => {
 })
 const counsellorRows = computed(() => sessionsData.value.by_counsellor || [])
 const maxCounsellorClients = computed(() => Math.max(1, ...counsellorRows.value.map((row) => row.clients)))
+const maxCounsellorSessions = computed(() => Math.max(1, ...counsellorRows.value.map((row) => row.sessions || 0)))
+const avgCasesPerCounsellor = computed(() => {
+	const rows = counsellorRows.value
+	return rows.length ? (rows.reduce((sum, row) => sum + (row.clients || 0), 0) / rows.length).toFixed(1) : "0.0"
+})
+const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("")
 const observationLabels = {
 	urgency_level: "Urgency of the intervention",
 	followup_evident_changes_present: "Any evident changes?",
@@ -945,10 +983,13 @@ onMounted(() => analysis.fetch())
 .legend-row:hover { background: #F4F5F7; }
 .col-grid { background-image: linear-gradient(to top, #ECEDEF 1px, transparent 1px); background-size: 100% 25%; border-bottom: 1px solid #ECEDEF; }
 
-/* ---- Pipeline capsules ---- */
+/* ---- Pipeline capsules: fill height equals the true percentage ---- */
 .capsule { position: relative; display: flex; min-width: 0; flex: 1; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 22px; background: #F4F5F7 repeating-linear-gradient(135deg, transparent 0 5px, rgba(200, 16, 46, 0.10) 5px 6px); }
-.capsule-fill { position: relative; height: var(--h); border-radius: 22px; box-shadow: 0 -6px 16px -8px rgba(200, 16, 46, 0.6); animation: grow-y 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.capsule-badge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); border-radius: 999px; background: #fff; padding: 2px 9px; font-size: 12px; font-weight: 600; color: #25272B; box-shadow: 0 2px 6px rgba(37, 39, 43, 0.12); font-variant-numeric: tabular-nums; }
+.capsule-fill { position: relative; height: var(--h); min-height: var(--min, 0); border-radius: 22px; box-shadow: 0 -6px 16px -8px rgba(200, 16, 46, 0.6); animation: grow-y 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.capsule-badge { position: absolute; left: 50%; z-index: 1; transform: translateX(-50%); border-radius: 999px; background: #fff; padding: 2px 9px; font-size: 12px; font-weight: 600; line-height: 18px; color: #25272B; box-shadow: 0 2px 6px rgba(37, 39, 43, 0.12); font-variant-numeric: tabular-nums; animation: fade-in 0.9s ease both; }
+/* Short bars: badge floats just above the fill. Tall bars: badge sits inside the top. */
+.capsule-badge-out { bottom: calc(var(--h) + 8px); }
+.capsule-badge-in { bottom: calc(var(--h) - 30px); }
 
 /* ---- Coverage tiles ---- */
 .tile { border-radius: 12px; padding: 12px 16px; }
@@ -986,7 +1027,7 @@ onMounted(() => analysis.fetch())
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, 8px); }
 
 @media (prefers-reduced-motion: reduce) {
-	.view-swap, .bar-fill, .col-bar, .capsule-fill, .bubble, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
+	.view-swap, .bar-fill, .col-bar, .capsule-fill, .capsule-badge, .bubble, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
 	.toast-enter-active, .toast-leave-active { transition: none; }
 }
 
@@ -995,6 +1036,6 @@ onMounted(() => analysis.fetch())
 	main { min-height: 0 !important; background: #fff !important; padding: 0 !important; }
 	.print-show { display: block !important; break-inside: avoid-page; margin-top: 24px; }
 	.viz-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #e4e6ea; }
-	.view-swap, .bar-fill, .col-bar, .capsule-fill, .bubble, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
+	.view-swap, .bar-fill, .col-bar, .capsule-fill, .capsule-badge, .bubble, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
 }
 </style>

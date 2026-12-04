@@ -8,3 +8,4 @@ krcti_mhpss.patches.create_roles
 krcti_mhpss.patches.configure_security
 
 krcti_mhpss.patches.seed_programme_masters
+krcti_mhpss.patches.normalize_baseline_review_statuses
