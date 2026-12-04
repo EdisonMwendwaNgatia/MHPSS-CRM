@@ -8,6 +8,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ActionButton: typeof import('./src/components/ActionButton.vue')['default']
     ActivityTable: typeof import('./src/components/ActivityTable.vue')['default']
     App: typeof import('./src/App.vue')['default']
     AppointmentForm: typeof import('./src/pages/AppointmentForm.vue')['default']

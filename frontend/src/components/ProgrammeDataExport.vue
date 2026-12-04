@@ -1,6 +1,6 @@
 <template>
 	<div class="fixed inset-0 z-[100] flex items-center justify-center bg-[#1F232D]/40 p-3 backdrop-blur-[2px] sm:p-5" @click.self="$emit('close')">
-		<section class="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#E4E6EA] bg-white shadow-[0_24px_60px_rgba(31,35,45,0.25)]" role="dialog" aria-modal="true" aria-labelledby="export-title">
+		<section class="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E4E6EA] bg-white shadow-[0_24px_60px_rgba(31,35,45,0.25)] sm:rounded-[28px]" role="dialog" aria-modal="true" aria-labelledby="export-title">
 			<header class="flex items-start justify-between gap-4 border-b border-[#ECEDEF] px-5 py-4">
 				<div>
 					<h2 id="export-title" class="text-base font-semibold text-[#25272B]">Export Excel workbook</h2>
@@ -58,7 +58,7 @@
 						<div>
 							<label class="export-label" for="export-client-search">Specific clients <span class="font-normal text-[#858891]">(leave empty for all matching clients)</span></label>
 							<input id="export-client-search" v-model="clientSearch" class="export-field" placeholder="Search by client name, code, or ID" />
-							<div v-if="clientOptions.data?.length" class="mt-2 max-h-40 overflow-y-auto rounded-lg border border-[#E4E6EA] bg-white p-1.5">
+							<div v-if="clientOptions.data?.length" class="mt-2 max-h-40 overflow-y-auto rounded-2xl border border-[#E4E6EA] bg-white p-1.5">
 								<label v-for="client in clientOptions.data" :key="client.name" class="row-hover flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm">
 									<input type="checkbox" class="export-check" :checked="filters.client_ids.includes(client.name)" @change="toggleClient(client.name)" />
 									<span class="min-w-0 flex-1 truncate font-medium text-[#33353A]">{{ client.full_name || client.name }} <span class="text-xs font-normal text-[#858891]">{{ client.scholar_code || client.name }}</span></span>
@@ -79,7 +79,7 @@
 						</div>
 					</div>
 					<input v-model="fieldSearch" class="export-field mt-3" placeholder="Find a field" aria-label="Find a field" />
-					<div class="mt-3 grid max-h-56 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+					<div class="mt-3 grid max-h-56 gap-1 overflow-y-auto rounded-2xl border border-[#ECEDEF] bg-[#FCFCFD] p-2 sm:grid-cols-2 lg:grid-cols-3">
 						<label v-for="field in visibleFields" :key="field.field" class="row-hover flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-[#33353A]">
 							<input v-model="selectedFields" type="checkbox" class="export-check" :value="field.field" />
 							<span class="truncate" :title="field.label">{{ field.label }}</span>
@@ -192,10 +192,10 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Same building blocks as the Session management page: 12px cards, 8-10px controls, flat fills */
-.panel { border: 1px solid #e4e6ea; border-radius: 12px; background: #fff; padding: 16px; }
+/* Match the rounded surfaces used throughout Programme Analytics. */
+.panel { border: 1px solid #e4e6ea; border-radius: 24px; background: #fff; padding: 16px; }
 .panel-title { font-size: 14px; font-weight: 600; color: #25272b; }
-.count-tile { display: flex; flex-direction: column; justify-content: center; border: 1px solid #ecedef; border-radius: 8px; background: #fafafb; padding: 12px 16px; }
+.count-tile { display: flex; flex-direction: column; justify-content: center; border: 1px solid #ecedef; border-radius: 20px; background: #fafafb; padding: 12px 16px; }
 
 .seg-wrap { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; border-radius: 12px; background: #f4f5f7; padding: 4px; }
 .seg { height: 40px; border-radius: 8px; padding: 0 16px; font-size: 14px; font-weight: 600; color: #62656d; white-space: nowrap; transition: background 0.15s, color 0.15s; }

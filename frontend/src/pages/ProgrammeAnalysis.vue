@@ -4,13 +4,13 @@
 			<!-- Header -->
 			<div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
 				<div>
-					<p class="text-sm font-medium text-[#737780]">{{ analysis.data?.scope || 'Programme' }} aggregate reporting</p>
+					<p class="text-sm font-medium text-[#737780]">{{ analysis.data?.scope || 'Programme' }} · {{ activeSection?.title || 'Overview' }}</p>
 					<h1 class="mt-1 text-2xl font-semibold tracking-tight text-[#25272B] sm:text-[28px]">Analytics</h1>
 					<p class="mt-1 text-sm text-[#737780]">Counts and distributions for client profiles, verified baselines and completed sessions.</p>
 				</div>
-				<div v-if="analysis.data" class="no-print flex flex-wrap gap-2">
-					<button v-if="defaultCount" type="button" class="btn btn-secondary" @click="resetDefaults"><RotateCcw :size="16" /> Reset chart defaults <span class="count-pill">{{ defaultCount }}</span></button>
-					<button type="button" class="btn btn-primary" @click="exportOpen = true"><Download :size="16" /> Export data</button>
+				<div v-if="analysis.data" class="no-print flex flex-wrap gap-2 self-start sm:self-auto">
+					<ActionButton v-if="defaultCount" variant="secondary" @click="resetDefaults"><RotateCcw :size="16" /> Reset chart defaults <span class="count-pill">{{ defaultCount }}</span></ActionButton>
+					<ActionButton @click="exportOpen = true"><Download :size="16" /> Export data</ActionButton>
 				</div>
 			</div>
 
@@ -18,46 +18,17 @@
 			<div v-if="analysis.loading && !analysis.data" class="card-soft mt-5 px-5 py-12"><PageLoader /></div>
 
 			<template v-if="analysis.data">
-				<!-- Pill nav + chart search -->
-				<div class="no-print sticky top-[68px] z-20 -mx-4 mt-5 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:top-[72px] lg:-mx-8 lg:px-8">
-					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-						<div class="seg-wrap" role="tablist" aria-label="Analytics sections">
-							<button v-for="s in sections" :key="s.key" type="button" role="tab" :aria-selected="tab === s.key" class="seg" :class="tab === s.key ? 'seg-on' : ''" @click="tab = s.key">
-								<component :is="s.icon" :size="15" /> <span class="hidden sm:inline">{{ s.title }}</span><span class="sm:hidden">{{ s.short }}</span>
-							</button>
-						</div>
-						<label v-if="tab === 'clients'" class="search-pill">
-							<Search :size="16" class="shrink-0 text-[#858891]" />
-							<input v-model="q" type="search" placeholder="Find a chart…" class="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#33353A] outline-none placeholder:text-[#A0A2A8] focus:ring-0" />
-							<button v-if="q" type="button" class="text-xs font-medium text-[#858891] hover:text-[#33353A]" @click="q = ''">Clear</button>
-						</label>
-					</div>
-				</div>
-
-				<template v-for="s in sections" :key="s.key">
-					<section v-show="tab === s.key" class="print-show mt-4" :aria-label="s.title">
-						<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-							<div>
-								<h2 class="text-lg font-semibold text-[#25272B]">{{ s.title }}</h2>
-								<p class="mt-0.5 text-xs text-[#858891]">{{ s.subtitle }}</p>
-							</div>
-							<span class="chip chip-lg">{{ s.badge }}</span>
-						</div>
-
+				<div class="mt-6">
+					<template v-for="s in sections" :key="s.key">
+						<section v-show="tab === s.key" class="print-show" :aria-label="s.title">
 						<!-- ============ BASELINE ============ -->
 						<template v-if="s.key === 'baseline'">
-							<div class="no-print card-soft mb-4 flex flex-wrap items-end gap-3 p-4">
-								<label class="min-w-[170px] flex-1 text-xs font-semibold text-[#555860]">Cohort<select v-model="baselineCohort" class="baseline-filter mt-1.5"><option value="">All cohorts</option><option v-for="value in baselineOptions.cohorts" :key="value" :value="value">Cohort {{ value }}</option></select></label>
-								<label class="min-w-[200px] flex-1 text-xs font-semibold text-[#555860]">Institution<select v-model="baselineInstitution" class="baseline-filter mt-1.5"><option value="">All institutions</option><option v-for="value in baselineOptions.institutions" :key="value" :value="value">{{ value }}</option></select></label>
-								<label class="flex min-h-11 items-start gap-2 rounded-2xl border border-[#F1D5D9] bg-[#FFF9FA] px-3 py-2 text-xs text-[#555860]">
-									<input v-model="baselinePriorityOnly" type="checkbox" class="mt-0.5 accent-[#C8102E]" />
-										<span><span class="block font-semibold text-[#33353A]">Priority scholars</span><span class="mt-0.5 block text-[11px] leading-4 text-[#737780]">Based on the latest completed session’s counsellor urgency assessment: High or Immediate.</span></span>
-								</label>
-								<label class="min-w-[220px] flex-[2] text-xs font-semibold text-[#555860]">Search scholars<input v-model="baselineSearch" type="search" placeholder="Code, name or programme" class="baseline-filter mt-1.5" /></label>
-							</div>
-
-							<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-								<div v-for="kpi in baselineKpis" :key="kpi.label" class="kpi"><strong class="kpi-value">{{ kpi.value }}</strong><span class="kpi-label">{{ kpi.label }}</span></div>
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+								<div v-for="kpi in baselineKpis" :key="kpi.label" class="kpi">
+									<div class="kpi-head"><span class="kpi-label">{{ kpi.label }}</span><span class="kpi-icon" :class="kpi.tone"><component :is="kpi.icon" :size="18" /></span></div>
+									<strong class="kpi-value">{{ kpi.value }}</strong>
+									<span v-if="kpi.hint" class="kpi-hint">{{ kpi.hint }}</span>
+								</div>
 							</div>
 
 							<template v-for="g in baselineGroups" :key="g.key">
@@ -71,19 +42,19 @@
 												<div class="track"><div class="fill" :style="{ width: `${row.pct}%`, background: grad(g.color) }"></div></div>
 												<strong class="w-20 text-right font-semibold tabular-nums">{{ row.count }} · {{ row.pct }}%</strong>
 											</div>
-											<p v-if="!chart.rows.length" class="py-4 text-center text-sm text-[#858891]">No responses for this filter.</p>
+											<p v-if="!chart.rows.length" class="py-4 text-center text-sm text-[#858891]">No responses recorded.</p>
 										</div>
 									</article>
 								</div>
 							</template>
 
 							<section class="viz-card mt-4">
-								<header class="card-head"><div><h3 class="text-sm font-semibold">Scholar records</h3><p class="mt-0.5 text-xs text-[#858891]">{{ filteredBaselineScholars.length }} verified baseline profiles · select a scholar to inspect their answers</p></div></header>
+								<header class="card-head"><div><h3 class="text-sm font-semibold">Scholar records</h3><p class="mt-0.5 text-xs text-[#858891]">{{ baselineScholars.length }} verified baseline profiles · select a scholar to inspect their answers</p></div></header>
 								<div class="overflow-x-auto px-3 pb-4">
 									<table class="w-full min-w-[760px] text-left text-sm">
 										<thead><tr class="text-[11px] font-semibold uppercase tracking-wide text-[#858891]"><th class="px-4 py-3">Scholar</th><th class="px-4 py-3">Cohort</th><th class="px-4 py-3">Age</th><th class="px-4 py-3">Gender</th><th class="px-4 py-3">Institution</th><th class="px-4 py-3">Programme</th></tr></thead>
 										<tbody>
-											<tr v-for="scholar in filteredBaselineScholars" :key="scholar.name" tabindex="0" class="row-hover cursor-pointer" @click="selectedBaselineScholar = scholar" @keydown.enter="selectedBaselineScholar = scholar">
+											<tr v-for="scholar in baselineScholars" :key="scholar.name" tabindex="0" class="row-hover cursor-pointer" @click="selectedBaselineScholar = scholar" @keydown.enter="selectedBaselineScholar = scholar">
 												<td class="rounded-l-2xl px-4 py-3 font-medium text-[#33353A]">{{ scholar.scholar_code || scholar.full_name }}</td>
 												<td class="px-4 py-3 text-[#555860]">{{ scholar.cohort || '—' }}</td>
 												<td class="px-4 py-3 text-[#555860]">{{ scholar.age ?? '—' }}</td>
@@ -91,7 +62,7 @@
 												<td class="px-4 py-3 text-[#555860]">{{ scholar.institution || '—' }}</td>
 												<td class="rounded-r-2xl px-4 py-3 text-[#555860]">{{ scholar.course_programme || scholar.study_programme || scholar.study_program || '—' }}</td>
 											</tr>
-											<tr v-if="!filteredBaselineScholars.length"><td colspan="6" class="px-5 py-8 text-center text-sm text-[#858891]">No scholars match the current filters.</td></tr>
+											<tr v-if="!baselineScholars.length"><td colspan="6" class="px-5 py-8 text-center text-sm text-[#858891]">No verified baseline profiles yet.</td></tr>
 										</tbody>
 									</table>
 								</div>
@@ -120,13 +91,11 @@
 
 						<!-- ============ OVERVIEW ============ -->
 						<template v-if="s.key === 'overview'">
-							<div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
 								<div v-for="kpi in overviewKpis" :key="kpi.label" class="kpi">
-									<div class="flex items-start justify-between gap-2">
-										<strong class="kpi-value">{{ kpi.value }}</strong>
-										<span v-if="kpi.chip" class="delta"><TrendingUp :size="11" /> {{ kpi.chip }}</span>
-									</div>
-									<span class="kpi-label">{{ kpi.label }}</span>
+									<div class="kpi-head"><span class="kpi-label">{{ kpi.label }}</span><span class="kpi-icon" :class="kpi.tone"><component :is="kpi.icon" :size="18" /></span></div>
+									<strong class="kpi-value">{{ kpi.value }}</strong>
+									<span v-if="kpi.hint" class="kpi-hint">{{ kpi.hint }}</span>
 								</div>
 							</div>
 
@@ -192,14 +161,22 @@
 						</template>
 
 						<!-- ============ CLIENTS KPIs ============ -->
-						<div v-if="s.key === 'clients'" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-							<div v-for="kpi in clientKpis" :key="kpi.label" class="kpi"><strong class="kpi-value">{{ kpi.value }}</strong><span class="kpi-label">{{ kpi.label }}</span></div>
+						<div v-if="s.key === 'clients'" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+							<div v-for="kpi in clientKpis" :key="kpi.label" class="kpi">
+								<div class="kpi-head"><span class="kpi-label">{{ kpi.label }}</span><span class="kpi-icon" :class="kpi.tone"><component :is="kpi.icon" :size="18" /></span></div>
+								<strong class="kpi-value">{{ kpi.value }}</strong>
+								<span v-if="kpi.hint" class="kpi-hint">{{ kpi.hint }}</span>
+							</div>
 						</div>
 
 						<!-- ============ SESSIONS ============ -->
 						<template v-if="s.key === 'sessions'">
-							<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-								<div v-for="kpi in sessionKpis" :key="kpi.label" class="kpi"><strong class="kpi-value">{{ kpi.value }}</strong><span class="kpi-label">{{ kpi.label }}</span></div>
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+								<div v-for="kpi in sessionKpis" :key="kpi.label" class="kpi">
+									<div class="kpi-head"><span class="kpi-label">{{ kpi.label }}</span><span class="kpi-icon" :class="kpi.tone"><component :is="kpi.icon" :size="18" /></span></div>
+									<strong class="kpi-value">{{ kpi.value }}</strong>
+									<span v-if="kpi.hint" class="kpi-hint">{{ kpi.hint }}</span>
+								</div>
 							</div>
 
 							<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -441,14 +418,10 @@
 								</div>
 							</template>
 
-							<div v-if="s.key === 'clients' && !groupsFor(s).length" class="viz-card px-5 py-14 text-center">
-								<span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ECEAE4] text-[#858891]"><Search :size="22" /></span>
-								<p class="mt-3 text-sm font-semibold text-[#33353A]">No charts match “{{ q }}”</p>
-								<button type="button" class="mt-2 text-xs font-semibold text-[#A10E24] hover:underline" @click="q = ''">Clear search</button>
-							</div>
 						</template>
-					</section>
-				</template>
+						</section>
+					</template>
+				</div>
 			</template>
 		</div>
 
@@ -466,12 +439,15 @@
 <script setup>
 import { createResource } from "frappe-ui"
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue"
-import { AlignLeft, BarChart3, ChevronDown, CircleDot, ClipboardCheck, Download, HeartPulse, LayoutDashboard, PieChart, Pin, RotateCcw, Search, TrendingUp, Users } from "lucide-vue-next"
+import { useRoute } from "vue-router"
+import { AlignLeft, ArrowLeftRight, BadgeCheck, BarChart3, Building2, ChevronDown, CircleDot, ClipboardCheck, ClipboardList, Download, HeartPulse, Hourglass, LayoutDashboard, Monitor, PieChart, Pin, Repeat, RotateCcw, Timer, TrendingUp, UserCheck, UserX, Users } from "lucide-vue-next"
 import ProgrammeDataExport from "../components/ProgrammeDataExport.vue"
+import ActionButton from "../components/ActionButton.vue"
 
 const analysis = createResource({ url: "krcti_mhpss.api.oversight.programme_analysis" })
-const tab = ref("overview")
-const q = ref("")
+const route = useRoute()
+const validSections = ["overview", "clients", "baseline", "sessions"]
+const tab = computed(() => validSections.includes(route.query.section) ? route.query.section : "overview")
 const exportOpen = ref(false)
 
 const label = (value) => String(value).replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
@@ -548,6 +524,14 @@ const dim = (c, name) => (hot[c.key] && hot[c.key] !== name ? 0.25 : 1)
 // ---- Helpers ----
 const PALETTE = ["#C8102E", "#2F6F8F", "#C9A227", "#6B6A66", "#146C3A", "#7A3FB5", "#9A9CA3"]
 const OTHER = "#B9BBC1"
+// KPI icon tints (same pairs as the dashboard headline tiles)
+const TONE = {
+	red: "bg-[#FCE8EB] text-[#B30F2A]",
+	amber: "bg-[#FFF4D9] text-[#A87814]",
+	gray: "bg-[#E4E6EA] text-[#3A3F47]",
+	green: "bg-[#EAF5EE] text-[#26834B]",
+	blue: "bg-[#E6F0F5] text-[#2F6F8F]",
+}
 // Soft fade used for bars and capsules ("h" = left→right, "v" = bottom→top)
 const grad = (color, dir = "h") => `linear-gradient(${dir === "v" ? "0deg" : "90deg"}, ${color}, ${color}AA)`
 const initials = (name) => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()
@@ -658,11 +642,11 @@ const model = computed(() => {
 
 	// Overview
 	const overviewKpis = [
-		{ value: val(c.total), label: "Registered clients" },
-		{ value: val(c.assigned), label: "With a counsellor", chip: `${pct(c.assigned, c.total)}%` },
-		{ value: val(b.verified_clients), label: "Verified baselines", chip: `${pct(b.verified_clients, c.total)}%` },
-		{ value: val(s.clients_served), label: "Clients served", chip: `${pct(s.clients_served, c.total)}%` },
-		{ value: val(s.completed_sessions), label: "Completed sessions" },
+		{ value: val(c.total), label: "Registered clients", icon: Users, tone: TONE.red, hint: "Programme total" },
+		{ value: val(c.assigned), label: "With a counsellor", icon: UserCheck, tone: TONE.blue, hint: `${pct(c.assigned, c.total)}% of registered clients` },
+		{ value: val(b.verified_clients), label: "Verified baselines", icon: BadgeCheck, tone: TONE.amber, hint: `${pct(b.verified_clients, c.total)}% of registered clients` },
+		{ value: val(s.clients_served), label: "Clients served", icon: HeartPulse, tone: TONE.red, hint: `${pct(s.clients_served, c.total)}% of registered clients` },
+		{ value: val(s.completed_sessions), label: "Completed sessions", icon: ClipboardCheck, tone: TONE.green, hint: "Across all clients" },
 	]
 	const steps = [
 		{ name: "Registered clients", value: c.total || 0 },
@@ -703,12 +687,12 @@ const model = computed(() => {
 	const overviewGroups = averageCards.length ? [{ title: "C. Averages", color: "#C8102E", cards: averageCards }] : []
 
 	const clientKpis = [
-		{ value: val(c.total), label: "Total clients" },
-		{ value: val(c.assigned), label: "Assigned counsellor" },
-		{ value: val(c.unassigned), label: "Unassigned" },
-		{ value: val(age.mean), label: "Mean age (years)" },
-		{ value: val(age.median), label: "Median age (years)" },
-		{ value: has(age.min) ? `${age.min}–${age.max}` : "—", label: `Age range (n=${age.n ?? 0})` },
+		{ value: val(c.total), label: "Total clients", icon: Users, tone: TONE.red, hint: "Registered in programme" },
+		{ value: val(c.assigned), label: "Assigned counsellor", icon: UserCheck, tone: TONE.blue, hint: `${pct(c.assigned, c.total)}% of clients` },
+		{ value: val(c.unassigned), label: "Unassigned", icon: UserX, tone: TONE.amber, hint: "Awaiting a counsellor" },
+		{ value: val(age.mean), label: "Mean age (years)", icon: Hourglass, tone: TONE.gray, hint: `n = ${age.n ?? 0}` },
+		{ value: val(age.median), label: "Median age (years)", icon: Hourglass, tone: TONE.gray, hint: `n = ${age.n ?? 0}` },
+		{ value: has(age.min) ? `${age.min}–${age.max}` : "—", label: "Age range", icon: ArrowLeftRight, tone: TONE.green, hint: `n = ${age.n ?? 0}` },
 	]
 
 	const sections = [
@@ -730,13 +714,8 @@ const insights = computed(() => model.value?.insights || [])
 const glance = computed(() => model.value?.glance || [])
 const clientKpis = computed(() => model.value?.clientKpis || [])
 
-const visibleClientGroups = computed(() => {
-	const term = q.value.trim().toLowerCase()
-	const groups = model.value?.clientGroups || []
-	if (!term) return groups
-	return groups.map((g) => ({ ...g, cards: g.cards.filter((card) => (card.title || "").toLowerCase().includes(term)) })).filter((g) => g.cards.length)
-})
-const groupsFor = (s) => (s.key === "clients" ? visibleClientGroups.value : s.key === "overview" ? model.value?.overviewGroups || [] : [])
+const activeSection = computed(() => sections.value.find((s) => s.key === tab.value))
+const groupsFor = (s) => (s.key === "clients" ? model.value?.clientGroups || [] : s.key === "overview" ? model.value?.overviewGroups || [] : [])
 
 // ---- Baseline ----
 const baselineGroups = [
@@ -745,26 +724,10 @@ const baselineGroups = [
 	{ key: "wellbeing", title: "C. Wellbeing", color: "#C9A227" },
 	{ key: "support", title: "D. Support and coping", color: "#2F6F8F" },
 ]
-const baselineCohort = ref("")
-const baselineInstitution = ref("")
-const baselinePriorityOnly = ref(false)
-const baselineSearch = ref("")
 const selectedBaselineScholar = ref(null)
 const baselineScholars = computed(() => analysis.data?.baseline?.scholars || [])
-const baselineOptions = computed(() => ({
-	cohorts: [...new Set(baselineScholars.value.map((row) => String(row.cohort || "").trim()).filter(Boolean))].sort((a, b) => Number(a) - Number(b)),
-	institutions: [...new Set(baselineScholars.value.map((row) => row.institution).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-}))
-const isPriorityScholar = (row) => row.priority_scholar === true
-const filteredBaselineScholars = computed(() => baselineScholars.value.filter((row) => {
-	const query = baselineSearch.value.trim().toLowerCase()
-	return (!baselineCohort.value || String(row.cohort) === baselineCohort.value)
-		&& (!baselineInstitution.value || row.institution === baselineInstitution.value)
-		&& (!baselinePriorityOnly.value || isPriorityScholar(row))
-		&& (!query || [row.scholar_code, row.full_name, row.course_programme, row.study_program, row.study_programme].some((value) => String(value || "").toLowerCase().includes(query)))
-}))
 const baselineCharts = computed(() => {
-	const rows = filteredBaselineScholars.value
+	const rows = baselineScholars.value
 	const total = rows.length
 	const yes = (value) => value === true || value === 1 || value === "1" || String(value).toLowerCase() === "yes"
 	const valuesFor = (row, field, multiple = false) => {
@@ -812,18 +775,18 @@ const baselineCharts = computed(() => {
 	}
 })
 const baselineKpis = computed(() => {
-	const rows = filteredBaselineScholars.value
+	const rows = baselineScholars.value
 	const clients = analysis.data?.clients?.total ?? 0
 	const completedBaselines = analysis.data?.baseline?.completed_baselines ?? 0
 	const verifiedBaselines = analysis.data?.baseline?.verified_clients ?? 0
 	const ages = rows.map((row) => Number(row.age)).filter(Number.isFinite)
 	return [
-		{ value: clients, label: "Total number of clients" },
-		{ value: completedBaselines, label: "Completed baselines" },
-		{ value: verifiedBaselines, label: "Verified baselines" },
-		{ value: ages.length ? (ages.reduce((sum, age) => sum + age, 0) / ages.length).toFixed(1) : "—", label: "Mean age (years)" },
-		{ value: new Set(rows.map((row) => row.assigned_counsellor).filter(Boolean)).size, label: "Assigned counsellors" },
-		{ value: new Set(rows.map((row) => row.institution).filter(Boolean)).size, label: "Institutions" },
+		{ value: clients, label: "Total number of clients", icon: Users, tone: TONE.red, hint: "Registered in programme" },
+		{ value: completedBaselines, label: "Completed baselines", icon: ClipboardList, tone: TONE.amber, hint: `${pct(completedBaselines, clients)}% of clients` },
+		{ value: verifiedBaselines, label: "Verified baselines", icon: BadgeCheck, tone: TONE.green, hint: `${pct(verifiedBaselines, clients)}% of clients` },
+		{ value: ages.length ? (ages.reduce((sum, age) => sum + age, 0) / ages.length).toFixed(1) : "—", label: "Mean age (years)", icon: Hourglass, tone: TONE.gray, hint: "Verified baseline scholars" },
+		{ value: new Set(rows.map((row) => row.assigned_counsellor).filter(Boolean)).size, label: "Assigned counsellors", icon: UserCheck, tone: TONE.blue, hint: "Verified baseline scholars" },
+		{ value: new Set(rows.map((row) => row.institution).filter(Boolean)).size, label: "Institutions", icon: Building2, tone: TONE.red, hint: "Verified baseline scholars" },
 	]
 })
 const selectedScholarGroups = computed(() => {
@@ -925,12 +888,12 @@ const sessionKpis = computed(() => {
 	const total = s.completed_sessions || 0
 	const scholars = s.clients_served || 0
 	return [
-		{ value: total, label: "Cumulative sessions" },
-		{ value: scholars, label: "Scholars supported" },
-		{ value: scholars ? (total / scholars).toFixed(1) : "0.0", label: "Average sessions per scholar" },
-		{ value: `${pct(virtualTotal.value, total)}%`, label: "Virtual sessions" },
-		{ value: val(dur.mean), label: "Mean duration (min)" },
-		{ value: val(dur.median), label: "Median duration (min)" },
+		{ value: total, label: "Cumulative sessions", icon: ClipboardCheck, tone: TONE.green, hint: "Completed records" },
+		{ value: scholars, label: "Scholars supported", icon: Users, tone: TONE.red, hint: "Received at least one session" },
+		{ value: scholars ? (total / scholars).toFixed(1) : "0.0", label: "Avg sessions per scholar", icon: Repeat, tone: TONE.amber, hint: "Sessions ÷ scholars" },
+		{ value: `${pct(virtualTotal.value, total)}%`, label: "Virtual sessions", icon: Monitor, tone: TONE.blue, hint: `${virtualTotal.value} of ${total} sessions` },
+		{ value: val(dur.mean), label: "Mean duration (min)", icon: Timer, tone: TONE.gray, hint: "Per completed session" },
+		{ value: val(dur.median), label: "Median duration (min)", icon: Timer, tone: TONE.gray, hint: "Per completed session" },
 	]
 })
 
@@ -939,37 +902,30 @@ onMounted(() => analysis.fetch())
 
 <style scoped>
 /* ---- Cards (same 16/20 spacing rhythm as the rest of the app) ---- */
-.card-soft, .viz-card, .kpi { background: #fff; border: 1px solid #E4E6EA; border-radius: 28px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.04), 0 10px 28px -16px rgba(20, 25, 35, 0.16); }
+.card-soft, .viz-card, .kpi { background: #fff; border: 1px solid #E4E6EA; border-radius: 12px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.03); }
 .viz-card { overflow: hidden; transition: box-shadow 0.2s, transform 0.2s; }
-.viz-card:hover { box-shadow: 0 1px 2px rgba(20, 25, 35, 0.05), 0 16px 36px -16px rgba(20, 25, 35, 0.25); }
+.viz-card:hover { box-shadow: 0 4px 14px -6px rgba(20, 25, 35, 0.12); }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
-.kpi { border-radius: 24px; padding: 16px 20px; }
-.kpi-value { display: block; font-size: 28px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: #25272B; font-variant-numeric: tabular-nums; }
-.kpi-label { display: block; margin-top: 8px; font-size: 12px; color: #737780; }
-.delta { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; background: #c9f4d9; padding: 3px 8px; font-size: 11px; font-weight: 600; color: #14793f; }
+/* ---- KPI tiles (mirror the dashboard headline tiles) ---- */
+.kpi { display: flex; min-width: 0; flex-direction: column; padding: 20px; }
+/* Header is pinned to the icon height so values line up even when a label wraps to two lines */
+.kpi-head { display: flex; min-height: 40px; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.kpi-label { min-width: 0; font-size: 14px; font-weight: 500; line-height: 20px; color: #737780; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kpi-icon { display: flex; height: 40px; width: 40px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 12px; }
+.kpi-value { display: block; margin-top: 16px; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -0.025em; color: #25272B; font-variant-numeric: tabular-nums; }
+.kpi-hint { display: block; margin-top: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; line-height: 16px; color: #858891; }
 .sec-label { margin: 24px 0 10px; color: #737780; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .chip { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; border-radius: 999px; background: #FCE8EB; padding: 5px 12px; font-size: 11px; font-weight: 600; color: #A10E24; }
 .chip-lg { background: #fff; color: #62656D; font-size: 12px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.06); }
 
 /* ---- Buttons / nav ---- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
-.btn:focus-visible, .seg:focus-visible, .view-btn:focus-visible { outline: 2px solid rgba(200, 16, 46, 0.7); outline-offset: 2px; }
+.btn { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.btn:focus-visible, .sidebar-link:focus-visible, .view-btn:focus-visible { outline: 2px solid rgba(200, 16, 46, 0.7); outline-offset: 2px; }
 .btn-secondary { background: #fff; color: #33353A; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.08); }
 .btn-secondary:hover { color: #A10E24; }
 .btn-primary { background: #c8102e; color: #fff; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.12); }
 .btn-primary:hover { background: #a10e24; }
 .count-pill { display: inline-flex; min-width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 999px; background: #FCE8EB; padding: 0 6px; font-size: 11px; font-weight: 700; color: #A10E24; }
-
-.seg-wrap { display: inline-flex; width: 100%; gap: 4px; border-radius: 999px; background: #fff; padding: 4px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.06), 0 8px 22px -14px rgba(20, 25, 35, 0.3); }
-@media (min-width: 640px) { .seg-wrap { width: auto; } }
-.seg { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 999px; padding: 8px 18px; font-size: 13px; font-weight: 600; color: #62656D; white-space: nowrap; transition: background 0.15s, color 0.15s; }
-.seg:hover { color: #25272B; }
-.seg-on { background: #fce8eb; color: #a10e24; }
-.search-pill { display: flex; height: 44px; width: 100%; align-items: center; gap: 10px; border-radius: 999px; background: #fff; padding: 0 16px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.06); transition: box-shadow 0.15s; }
-.search-pill:focus-within { box-shadow: 0 0 0 2px rgba(200, 16, 46, 0.45); }
-@media (min-width: 640px) { .search-pill { width: 288px; } }
-.baseline-filter { display: block; width: 100%; height: 44px; border: 0; border-radius: 999px; background: #F4F5F7; padding: 0 16px; color: #33353A; font-size: 14px; font-weight: 400; outline: none; }
-.baseline-filter:focus { box-shadow: 0 0 0 2px rgba(200, 16, 46, 0.5); }
 
 /* ---- Bars / tracks ---- */
 .track { height: 12px; flex: 1; overflow: hidden; border-radius: 999px; background: #ECEAE4; }
@@ -995,7 +951,7 @@ onMounted(() => analysis.fetch())
 .capsule-badge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); border-radius: 999px; background: #fff; padding: 2px 9px; font-size: 12px; font-weight: 600; color: #25272B; box-shadow: 0 2px 6px rgba(37, 39, 43, 0.12); font-variant-numeric: tabular-nums; }
 
 /* ---- Coverage tiles ---- */
-.tile { border-radius: 20px; padding: 12px 16px; }
+.tile { border-radius: 12px; padding: 12px 16px; }
 .tile-purple { background: linear-gradient(135deg, #FCE8EB, #FFFFFF); }
 .tile-yellow { background: linear-gradient(135deg, #F6EBC3, #FBF6E6); }
 

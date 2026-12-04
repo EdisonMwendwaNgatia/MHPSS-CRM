@@ -299,9 +299,9 @@
 						<h1 class="mt-1 text-2xl font-semibold tracking-tight text-[#25272B] sm:text-[28px]">Counsellor management</h1>
 						<p class="mt-1 text-sm text-[#737780]">Create and manage counsellor accounts for your programme.</p>
 					</div>
-					<button type="button" class="inline-flex items-center justify-center gap-2 self-start rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition sm:self-auto" :class="showCreate ? 'border border-[#D9DBE0] bg-white text-[#33353A] hover:bg-[#F7F7F8]' : 'bg-[#C8102E] text-white hover:bg-[#A10E24]'" :aria-expanded="showCreate" @click="showCreate = !showCreate">
+					<ActionButton :variant="showCreate ? 'secondary' : 'primary'" class="self-start sm:self-auto" :aria-expanded="showCreate" @click="showCreate = !showCreate">
 						<X v-if="showCreate" :size="17" /><UserRoundPlus v-else :size="17" /> {{ showCreate ? 'Close' : 'Create counsellor' }}
-					</button>
+					</ActionButton>
 				</div>
 
 				<!-- Create form -->
@@ -393,7 +393,7 @@
 						<span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F5F7] text-[#858891]"><UsersRound :size="22" /></span>
 						<p class="mt-3 text-sm font-semibold text-[#33353A]">{{ searching || status ? 'No matching counsellors' : 'No counsellor accounts yet' }}</p>
 						<p class="mx-auto mt-1 max-w-sm text-sm text-[#858891]">{{ searching || status ? 'Try another name, email or status.' : 'Create the first counsellor account to get started.' }}</p>
-						<button v-if="!searching && !status" type="button" class="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#C8102E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#A10E24]" @click="showCreate = true"><UserRoundPlus :size="16" /> Create counsellor</button>
+						<ActionButton v-if="!searching && !status" class="mt-4" @click="showCreate = true"><UserRoundPlus :size="16" /> Create counsellor</ActionButton>
 					</div>
 
 					<div v-else class="overflow-x-auto">
@@ -434,6 +434,7 @@ import { createResource } from "frappe-ui"
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { ArrowLeft, Ban, BookOpen, CalendarClock, Check, ChevronDown, ChevronsUpDown, ClipboardCheck, ClipboardList, Eye, EyeOff, FileText, HeartPulse, Home, Layers, LifeBuoy, LoaderCircle, Mail, Pencil, Search, Trash2, UserRoundPlus, UsersRound, UserX, Volume2, X } from "lucide-vue-next"
+import ActionButton from "../components/ActionButton.vue"
 import { fmtDate, fmtDateTime, fmtTime } from "../data/format"
 import { backendUrl } from "../data/backend"
 
@@ -806,7 +807,7 @@ function retireCounsellor(row, action) {
 .field:hover { border-color: #bfc2c8; }
 .field:focus { outline: none; border-color: #c8102e; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.12); }
 
-.primary, .secondary { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; border-radius: 10px; padding: 0 18px; font-size: 14px; font-weight: 600; transition: background 0.15s, border-color 0.15s; }
+.primary, .secondary { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; border-radius: 8px; padding: 0 16px; font-size: 14px; font-weight: 600; transition: background 0.15s, border-color 0.15s; }
 .primary { background: #c8102e; color: #fff; }
 .primary:hover:not(:disabled) { background: #a10e24; }
 .primary:disabled { opacity: 0.6; cursor: wait; }

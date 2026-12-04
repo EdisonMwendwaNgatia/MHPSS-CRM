@@ -20,51 +20,66 @@
 						<span class="block truncate text-xs text-[#858891]">Case management</span>
 					</span>
 				</div>
-				<button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#737780] transition hover:bg-[#F4F5F7] md:hidden" aria-label="Close menu" @click="open = false">
+				<button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#737780] transition hover:bg-white hover:text-[#25272B] md:hidden" aria-label="Close menu" @click="open = false">
 					<X :size="20" :stroke-width="1.75" />
 				</button>
 			</div>
 
 			<!-- Navigation -->
 			<nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-				<div v-for="(group, gi) in groups" :key="group.title" :class="gi ? 'mt-5' : ''">
+				<div v-for="(group, gi) in groups" :key="group.title" :class="gi ? 'mt-6' : ''">
 					<p v-if="!collapsed || open" class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#92949A]">{{ group.title }}</p>
-					<div v-else-if="gi" class="mx-3 mb-3 hidden h-px bg-[#E4E6EA] md:block" aria-hidden="true"></div>
+					<div v-else-if="gi" class="mx-3 mb-4 hidden h-px bg-[#E0E2E6] md:block" aria-hidden="true"></div>
 					<div class="space-y-1">
-						<router-link
-							v-for="item in group.items"
-							:key="item.name"
-							:to="{ name: item.name }"
-							:title="collapsed ? navLabel(item) : undefined"
-							:aria-label="collapsed ? navLabel(item) : undefined"
-							:aria-current="isActive(item) ? 'page' : undefined"
-							:class="linkClass(isActive(item))"
-							@click="open = false"
-						>
-							<span v-if="isActive(item)" class="absolute -left-3 bottom-2.5 top-2.5 w-[3px] rounded-r-full bg-[#C8102E]" aria-hidden="true"></span>
-							<span class="ico"><component :is="item.icon" :size="20" :stroke-width="1.75" /></span>
-							<span v-if="!collapsed || open" class="truncate">{{ navLabel(item) }}</span>
-						</router-link>
+						<div v-for="item in group.items" :key="item.name">
+							<router-link
+								:to="item.name === 'ProgrammeAnalysis' ? { name: item.name, query: { section: 'overview' } } : { name: item.name }"
+								:title="collapsed ? navLabel(item) : undefined"
+								:aria-label="collapsed ? navLabel(item) : undefined"
+								:aria-current="isActive(item) ? 'page' : undefined"
+								:class="linkClass(isActive(item))"
+								@click="open = false"
+							>
+								<span v-if="isActive(item)" class="nav-indicator" aria-hidden="true"></span>
+								<span class="nav-ico"><component :is="item.icon" :size="18" :stroke-width="1.75" /></span>
+								<span v-if="!collapsed || open" class="truncate">{{ navLabel(item) }}</span>
+							</router-link>
+
+							<!-- Analytics sub-sections: guide line runs through the parent icon's centre -->
+							<div v-if="item.name === 'ProgrammeAnalysis' && isActive(item) && (!collapsed || open)" class="ml-[22px] mt-1.5 space-y-0.5 border-l border-[#D9DBE0] pl-3">
+								<router-link
+									v-for="section in analyticsSections"
+									:key="section.key"
+									:to="{ name: 'ProgrammeAnalysis', query: { section: section.key } }"
+									class="flex min-h-9 items-center rounded-lg px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]/40"
+									:class="analyticsSection === section.key ? 'bg-white font-semibold text-[#A10E24] shadow-[0_1px_2px_rgba(20,25,35,0.06)] ring-1 ring-[#E4E6EA]' : 'text-[#62656D] hover:bg-white/70 hover:text-[#25272B]'"
+									:aria-current="analyticsSection === section.key ? 'page' : undefined"
+									@click="open = false"
+								>{{ section.label }}</router-link>
+							</div>
+						</div>
 					</div>
 				</div>
 			</nav>
 
 			<!-- Account (mobile drawer only) -->
-			<div v-if="me.data" class="shrink-0 border-t border-[#E4E6EA] bg-[#FCFCFD] p-3 md:hidden">
-				<div class="flex items-center gap-3 rounded-xl px-2 py-2">
-					<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FCE8EB] text-xs font-bold text-[#B30F2A]">{{ initials }}</span>
-					<span class="min-w-0">
-						<span class="block truncate text-sm font-semibold text-[#33353A]">{{ me.data?.full_name }}</span>
-						<span class="mt-0.5 block truncate text-xs text-[#858891]">{{ roleLabel }}</span>
-					</span>
-				</div>
-				<div class="mt-2 grid grid-cols-2 gap-2">
-					<button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#D9DBE0] bg-white text-[13px] font-semibold text-[#44474E] transition hover:bg-[#F7F7F8]" @click="open = false; openPasswordDialog()">
-						<KeyRound :size="16" :stroke-width="1.75" /> Password
-					</button>
-					<button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#F0C8CE] bg-[#FFF6F7] text-[13px] font-semibold text-[#A10E24] transition hover:bg-[#FCE8EB]" @click="open = false; logout()">
-						<LogOut :size="16" :stroke-width="1.75" /> Log out
-					</button>
+			<div v-if="me.data" class="shrink-0 border-t border-[#E4E6EA] p-3 md:hidden">
+				<div class="rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(20,25,35,0.04)] ring-1 ring-[#E4E6EA]">
+					<div class="flex items-center gap-3">
+						<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FCE8EB] text-xs font-bold text-[#B30F2A]">{{ initials }}</span>
+						<span class="min-w-0">
+							<span class="block truncate text-sm font-semibold text-[#33353A]">{{ me.data?.full_name }}</span>
+							<span class="mt-0.5 block truncate text-xs text-[#858891]">{{ roleLabel }}</span>
+						</span>
+					</div>
+					<div class="mt-3 grid grid-cols-2 gap-2">
+						<button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#D9DBE0] bg-white text-[13px] font-semibold text-[#44474E] transition hover:bg-[#F7F7F8]" @click="open = false; openPasswordDialog()">
+							<KeyRound :size="16" :stroke-width="1.75" /> Password
+						</button>
+						<button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#F0C8CE] bg-[#FFF6F7] text-[13px] font-semibold text-[#A10E24] transition hover:bg-[#FCE8EB]" @click="open = false; logout()">
+							<LogOut :size="16" :stroke-width="1.75" /> Log out
+						</button>
+					</div>
 				</div>
 			</div>
 
@@ -72,16 +87,16 @@
 			<div class="hidden shrink-0 border-t border-[#E4E6EA] p-3 md:block">
 				<button
 					type="button"
-					class="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-[#62656D] transition-colors hover:bg-[#F4F5F7] hover:text-[#25272B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]/40"
-					:class="collapsed ? 'md:justify-center md:px-0' : ''"
+					class="nav-link w-full"
+					:class="collapsed ? 'justify-center' : ''"
 					:title="collapsed ? 'Expand sidebar' : undefined"
 					:aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
 					:aria-expanded="!collapsed"
 					@click="toggleSidebar"
 				>
-					<span class="ico">
-						<PanelLeftOpen v-if="collapsed" :size="20" :stroke-width="1.75" />
-						<PanelLeftClose v-else :size="20" :stroke-width="1.75" />
+					<span class="nav-ico">
+						<PanelLeftOpen v-if="collapsed" :size="18" :stroke-width="1.75" />
+						<PanelLeftClose v-else :size="18" :stroke-width="1.75" />
 					</span>
 					<span v-if="!collapsed">Collapse sidebar</span>
 				</button>
@@ -417,7 +432,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Bell, BellRing, BookOpen, Calenda
 import { me } from "../data/me"
 import { session } from "../data/session"
 
-// Every item has its own icon, and all icons are rendered in the same 20px box at the same stroke weight.
+// Every item has its own icon, rendered at the same size and stroke weight inside a uniform 32px icon tile.
 const NAV = [
 	{ label: "Dashboard", short: "Home", name: "Home", icon: LayoutDashboard, match: ["Home"], roles: ["counsellor"], group: "Workspace" },
 	{ label: "Clients", name: "Clients", icon: UsersRound, match: ["Clients", "ClientNew", "ClientProfile", "ClientEdit", "Baseline"], roles: ["counsellor"], group: "Workspace" },
@@ -438,6 +453,13 @@ const LABELS = {
 }
 
 const route = useRoute()
+const analyticsSections = [
+	{ key: "overview", label: "Overview" },
+	{ key: "clients", label: "Clients" },
+	{ key: "baseline", label: "Baseline" },
+	{ key: "sessions", label: "Sessions" },
+]
+const analyticsSection = computed(() => analyticsSections.some((section) => section.key === route.query.section) ? route.query.section : "overview")
 const open = ref(false)
 const collapsed = ref(typeof localStorage !== "undefined" && localStorage.getItem("krcti-sidebar-collapsed") === "true")
 function toggleSidebar() {
@@ -804,9 +826,9 @@ const bottomItems = computed(() => hasMore.value ? items.value.slice(0, 4) : ite
 const showBottomNav = computed(() => !!me.data && allowed.value && items.value.length >= 2)
 
 const linkClass = (active) => [
-	"relative flex h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]/40",
-	collapsed.value ? "md:justify-center md:px-0" : "",
-	active ? "bg-[#FCE8EB] font-semibold text-[#A10E24]" : "text-[#555860] hover:bg-[#F4F5F7] hover:text-[#25272B]",
+	"nav-link",
+	collapsed.value ? "md:justify-center" : "",
+	active ? "nav-link-on" : "",
 ]
 </script>
 
@@ -819,6 +841,16 @@ const linkClass = (active) => [
 
 /* Uniform icon box: every nav icon sits in the same 20px square */
 .ico { display: inline-flex; height: 20px; width: 20px; flex: none; align-items: center; justify-content: center; }
+
+/* ---- Sidebar nav (grey rail, white active card) ---- */
+.nav-link { position: relative; display: flex; height: 44px; align-items: center; gap: 12px; border-radius: 12px; padding: 0 6px; font-size: 14px; font-weight: 500; color: #555860; transition: background 0.15s, color 0.15s, box-shadow 0.15s; }
+.nav-link:hover { background: rgba(255, 255, 255, 0.7); color: #25272B; }
+.nav-link:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(200, 16, 46, 0.4); }
+.nav-link-on, .nav-link-on:hover { background: #fff; color: #A10E24; font-weight: 600; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.06), 0 0 0 1px #E4E6EA; }
+.nav-ico { display: inline-flex; height: 32px; width: 32px; flex: none; align-items: center; justify-content: center; border-radius: 9px; color: #737780; transition: background 0.15s, color 0.15s; }
+.nav-link:hover .nav-ico { color: #25272B; }
+.nav-link-on .nav-ico, .nav-link-on:hover .nav-ico { background: #FCE8EB; color: #B30F2A; }
+.nav-indicator { position: absolute; left: -12px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 999px 999px 0; background: #C8102E; }
 
 /* Square top-bar buttons (search, bell) */
 .topbtn { position: relative; display: flex; height: 40px; width: 40px; align-items: center; justify-content: center; border: 1px solid #e4e6ea; border-radius: 12px; background: #fff; color: #555860; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.04); transition: background 0.15s, border-color 0.15s; }

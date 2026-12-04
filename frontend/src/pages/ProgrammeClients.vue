@@ -8,9 +8,9 @@
 					<h1 class="mt-1 text-2xl font-semibold tracking-tight text-[#25272B] sm:text-[28px]">Programme clients</h1>
 					<p class="mt-1 text-sm text-[#737780]">Client records, case statuses and counsellor assignments within your programme.</p>
 				</div>
-				<router-link :to="{ name: 'ProgrammeClientNew' }" class="btn btn-primary self-start sm:self-auto">
+				<ActionButton as="link" :to="{ name: 'ProgrammeClientNew' }" class="self-start sm:self-auto">
 					<UserRoundPlus :size="17" /> Register client
-				</router-link>
+				</ActionButton>
 			</div>
 
 			<!-- Toolbar -->
@@ -145,6 +145,7 @@ import { createResource } from "frappe-ui"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { ArrowRight, Clock, Eye, Lock, LoaderCircle, Search, ShieldCheck, UserRoundPlus, UsersRound, X } from "lucide-vue-next"
+import ActionButton from "../components/ActionButton.vue"
 import { caseTheme } from "../data/format"
 import EmptyState from "../components/EmptyState.vue"
 import ResultListHeader from "../components/ResultListHeader.vue"
