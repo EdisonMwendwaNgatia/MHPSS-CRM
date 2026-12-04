@@ -10,23 +10,23 @@
 				</div>
 				<div v-if="analysis.data" class="no-print flex flex-wrap gap-2">
 					<button v-if="defaultCount" type="button" class="btn btn-secondary" @click="resetDefaults"><RotateCcw :size="16" /> Reset chart defaults <span class="count-pill">{{ defaultCount }}</span></button>
-					<button type="button" class="btn btn-secondary" @click="exportOpen = true"><Download :size="16" /> Export data</button>
+					<button type="button" class="btn btn-primary" @click="exportOpen = true"><Download :size="16" /> Export data</button>
 				</div>
 			</div>
 
 			<ErrorMessage class="mt-4" :message="analysis.error" />
-			<div v-if="analysis.loading && !analysis.data" class="mt-5 rounded-xl border border-[#E4E6EA] bg-white px-5 py-12"><PageLoader /></div>
+			<div v-if="analysis.loading && !analysis.data" class="card-soft mt-5 px-5 py-12"><PageLoader /></div>
 
 			<template v-if="analysis.data">
-				<!-- Tabs + chart search -->
-				<div class="no-print sticky top-[68px] z-20 -mx-4 mt-5 border-b border-[#E4E6EA] bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:top-[72px] lg:-mx-8 lg:px-8">
+				<!-- Pill nav + chart search -->
+				<div class="no-print sticky top-[68px] z-20 -mx-4 mt-5 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:top-[72px] lg:-mx-8 lg:px-8">
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-						<div class="inline-flex w-full rounded-lg bg-white p-1 shadow-[0_1px_2px_rgba(20,25,35,0.04)] ring-1 ring-[#E4E6EA] sm:w-auto" role="tablist" aria-label="Analytics sections">
+						<div class="seg-wrap" role="tablist" aria-label="Analytics sections">
 							<button v-for="s in sections" :key="s.key" type="button" role="tab" :aria-selected="tab === s.key" class="seg" :class="tab === s.key ? 'seg-on' : ''" @click="tab = s.key">
 								<component :is="s.icon" :size="15" /> <span class="hidden sm:inline">{{ s.title }}</span><span class="sm:hidden">{{ s.short }}</span>
 							</button>
 						</div>
-						<label v-if="tab === 'clients'" class="flex h-10 w-full items-center gap-2.5 rounded-lg border border-[#D9DBE0] bg-white px-3 transition focus-within:border-[#C8102E] focus-within:ring-2 focus-within:ring-[#C8102E]/10 sm:w-72">
+						<label v-if="tab === 'clients'" class="search-pill">
 							<Search :size="16" class="shrink-0 text-[#858891]" />
 							<input v-model="q" type="search" placeholder="Find a chart…" class="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#33353A] outline-none placeholder:text-[#A0A2A8] focus:ring-0" />
 							<button v-if="q" type="button" class="text-xs font-medium text-[#858891] hover:text-[#33353A]" @click="q = ''">Clear</button>
@@ -35,74 +35,136 @@
 				</div>
 
 				<template v-for="s in sections" :key="s.key">
-					<section v-show="tab === s.key" class="print-show mt-5" :aria-label="s.title">
+					<section v-show="tab === s.key" class="print-show mt-4" :aria-label="s.title">
 						<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 							<div>
 								<h2 class="text-lg font-semibold text-[#25272B]">{{ s.title }}</h2>
 								<p class="mt-0.5 text-xs text-[#858891]">{{ s.subtitle }}</p>
 							</div>
-							<span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#62656D] ring-1 ring-[#E4E6EA]">{{ s.badge }}</span>
+							<span class="chip chip-lg">{{ s.badge }}</span>
 						</div>
 
+						<!-- ============ BASELINE ============ -->
 						<template v-if="s.key === 'baseline'">
-							<div class="no-print mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-[#E4E6EA] bg-white p-4">
+							<div class="no-print card-soft mb-4 flex flex-wrap items-end gap-3 p-4">
 								<label class="min-w-[170px] flex-1 text-xs font-semibold text-[#555860]">Cohort<select v-model="baselineCohort" class="baseline-filter mt-1.5"><option value="">All cohorts</option><option v-for="value in baselineOptions.cohorts" :key="value" :value="value">Cohort {{ value }}</option></select></label>
 								<label class="min-w-[200px] flex-1 text-xs font-semibold text-[#555860]">Institution<select v-model="baselineInstitution" class="baseline-filter mt-1.5"><option value="">All institutions</option><option v-for="value in baselineOptions.institutions" :key="value" :value="value">{{ value }}</option></select></label>
-								<label class="flex h-10 items-center gap-2 text-xs font-medium text-[#555860]"><input v-model="baselinePriorityOnly" type="checkbox" class="accent-[#C8102E]" /> Priority indicator only</label>
+								<label class="flex min-h-11 items-start gap-2 rounded-2xl border border-[#F1D5D9] bg-[#FFF9FA] px-3 py-2 text-xs text-[#555860]">
+									<input v-model="baselinePriorityOnly" type="checkbox" class="mt-0.5 accent-[#C8102E]" />
+										<span><span class="block font-semibold text-[#33353A]">Priority scholars</span><span class="mt-0.5 block text-[11px] leading-4 text-[#737780]">Based on the latest completed session’s counsellor urgency assessment: High or Immediate.</span></span>
+								</label>
 								<label class="min-w-[220px] flex-[2] text-xs font-semibold text-[#555860]">Search scholars<input v-model="baselineSearch" type="search" placeholder="Code, name or programme" class="baseline-filter mt-1.5" /></label>
 							</div>
-							<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-								<div v-for="kpi in baselineKpis" :key="kpi.label" class="rounded-xl border border-[#E4E6EA] bg-white p-4"><strong class="block text-2xl font-semibold text-[#C8102E]">{{ kpi.value }}</strong><span class="mt-1 block text-xs text-[#737780]">{{ kpi.label }}</span></div>
-							</div>
-							<div class="sec-label">A. Profile</div>
-							<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"><article v-for="chart in baselineCharts.profile" :key="chart.title" class="viz-card"><header class="card-head"><h3 class="text-sm font-semibold">{{ chart.title }}</h3></header><div class="space-y-3 p-5"><div v-for="row in chart.rows" :key="row.name" class="flex items-center gap-3 text-xs"><span class="w-28 shrink-0 truncate text-[#555860]" :title="row.name">{{ row.name }}</span><div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="h-full rounded bg-[#C8102E]" :style="{ width: `${row.pct}%` }"></div></div><strong class="w-20 text-right">{{ row.count }} · {{ row.pct }}%</strong></div><p v-if="!chart.rows.length" class="text-center text-sm text-[#858891]">No responses for this filter.</p></div></article></div>
-							<div class="sec-label">B. Family background</div>
-							<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"><article v-for="chart in baselineCharts.family" :key="chart.title" class="viz-card"><header class="card-head"><h3 class="text-sm font-semibold">{{ chart.title }}</h3></header><div class="space-y-3 p-5"><div v-for="row in chart.rows" :key="row.name" class="flex items-center gap-3 text-xs"><span class="w-32 shrink-0 truncate text-[#555860]" :title="row.name">{{ row.name }}</span><div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="h-full rounded bg-[#2F6F8F]" :style="{ width: `${row.pct}%` }"></div></div><strong class="w-20 text-right">{{ row.count }} · {{ row.pct }}%</strong></div><p v-if="!chart.rows.length" class="text-center text-sm text-[#858891]">No responses for this filter.</p></div></article></div>
-							<div class="sec-label">C. Wellbeing</div>
-							<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"><article v-for="chart in baselineCharts.wellbeing" :key="chart.title" class="viz-card"><header class="card-head"><h3 class="text-sm font-semibold">{{ chart.title }}</h3></header><div class="space-y-3 p-5"><div v-for="row in chart.rows" :key="row.name" class="flex items-center gap-3 text-xs"><span class="w-32 shrink-0 truncate text-[#555860]" :title="row.name">{{ row.name }}</span><div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="h-full rounded bg-[#C9A227]" :style="{ width: `${row.pct}%` }"></div></div><strong class="w-20 text-right">{{ row.count }} · {{ row.pct }}%</strong></div><p v-if="!chart.rows.length" class="text-center text-sm text-[#858891]">No responses for this filter.</p></div></article></div>
-							<div class="sec-label">D. Support and coping</div>
-							<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"><article v-for="chart in baselineCharts.support" :key="chart.title" class="viz-card"><header class="card-head"><h3 class="text-sm font-semibold">{{ chart.title }}</h3></header><div class="space-y-3 p-5"><div v-for="row in chart.rows" :key="row.name" class="flex items-center gap-3 text-xs"><span class="w-32 shrink-0 truncate text-[#555860]" :title="row.name">{{ row.name }}</span><div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="h-full rounded bg-[#2F6F8F]" :style="{ width: `${row.pct}%` }"></div></div><strong class="w-20 text-right">{{ row.count }} · {{ row.pct }}%</strong></div><p v-if="!chart.rows.length" class="text-center text-sm text-[#858891]">No responses for this filter.</p></div></article></div>
-							<section class="viz-card mt-4"><header class="card-head"><div><h3 class="text-sm font-semibold">Scholar records</h3><p class="mt-0.5 text-xs text-[#858891]">{{ filteredBaselineScholars.length }} verified baseline profiles · select a scholar to inspect their answers</p></div></header><div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm"><thead><tr class="bg-white text-[11px] font-semibold uppercase tracking-wide text-[#858891]"><th class="px-5 py-3">Scholar</th><th class="px-4 py-3">Cohort</th><th class="px-4 py-3">Age</th><th class="px-4 py-3">Gender</th><th class="px-4 py-3">Institution</th><th class="px-5 py-3">Programme</th></tr></thead><tbody class="divide-y divide-[#F0F1F3]"><tr v-for="scholar in filteredBaselineScholars" :key="scholar.name" tabindex="0" class="cursor-pointer hover:bg-white" @click="selectedBaselineScholar = scholar" @keydown.enter="selectedBaselineScholar = scholar"><td class="px-5 py-3 font-medium">{{ scholar.scholar_code || scholar.full_name }}</td><td class="px-4 py-3">{{ scholar.cohort || '—' }}</td><td class="px-4 py-3">{{ scholar.age ?? '—' }}</td><td class="px-4 py-3">{{ scholar.gender || '—' }}</td><td class="px-4 py-3">{{ scholar.institution || '—' }}</td><td class="px-5 py-3">{{ scholar.course_programme || scholar.study_programme || scholar.study_program || '—' }}</td></tr><tr v-if="!filteredBaselineScholars.length"><td colspan="6" class="px-5 py-8 text-center text-sm text-[#858891]">No scholars match the current filters.</td></tr></tbody></table></div></section>
-							<div v-if="selectedBaselineScholar" class="fixed inset-0 z-40 flex justify-end bg-black/40" @click.self="selectedBaselineScholar = null"><aside class="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-xl sm:p-7" role="dialog" aria-modal="true" aria-label="Scholar baseline profile"><div class="flex items-start justify-between gap-4"><div><p class="text-xs font-semibold uppercase tracking-wide text-[#858891]">Baseline cycle {{ selectedBaselineScholar.cycle }}</p><h3 class="mt-1 text-xl font-semibold">{{ selectedBaselineScholar.full_name }}</h3><p class="mt-1 text-sm text-[#737780]">{{ selectedBaselineScholar.scholar_code }}</p></div><button class="rounded-lg border border-[#D9DBE0] px-3 py-1.5 text-sm" @click="selectedBaselineScholar = null">Close</button></div><div v-for="group in selectedScholarGroups" :key="group.title" class="mt-6"><h4 class="border-b border-[#ECEDEF] pb-2 text-xs font-semibold uppercase tracking-wide text-[#737780]">{{ group.title }}</h4><dl class="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-4 gap-y-3 text-sm"><template v-for="item in group.rows" :key="item.label"><dt class="text-[#737780]">{{ item.label }}</dt><dd class="m-0 whitespace-pre-line break-words font-medium">{{ item.value }}</dd></template></dl></div><router-link :to="{ name: 'ProgrammeClientDetail', params: { name: selectedBaselineScholar.name } }" class="mt-7 inline-flex rounded-lg bg-[#C8102E] px-4 py-2.5 text-sm font-semibold text-white">Open full client record</router-link></aside></div>
 
+							<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+								<div v-for="kpi in baselineKpis" :key="kpi.label" class="kpi"><strong class="kpi-value">{{ kpi.value }}</strong><span class="kpi-label">{{ kpi.label }}</span></div>
+							</div>
+
+							<template v-for="g in baselineGroups" :key="g.key">
+								<div class="sec-label">{{ g.title }}</div>
+								<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+									<article v-for="chart in baselineCharts[g.key]" :key="chart.title" class="viz-card">
+										<header class="card-head"><h3 class="text-sm font-semibold">{{ chart.title }}</h3></header>
+										<div class="space-y-3 px-5 pb-5">
+											<div v-for="row in chart.rows" :key="row.name" class="flex items-center gap-3 text-xs">
+												<span class="w-28 shrink-0 truncate text-[#555860]" :title="row.name">{{ row.name }}</span>
+												<div class="track"><div class="fill" :style="{ width: `${row.pct}%`, background: grad(g.color) }"></div></div>
+												<strong class="w-20 text-right font-semibold tabular-nums">{{ row.count }} · {{ row.pct }}%</strong>
+											</div>
+											<p v-if="!chart.rows.length" class="py-4 text-center text-sm text-[#858891]">No responses for this filter.</p>
+										</div>
+									</article>
+								</div>
+							</template>
+
+							<section class="viz-card mt-4">
+								<header class="card-head"><div><h3 class="text-sm font-semibold">Scholar records</h3><p class="mt-0.5 text-xs text-[#858891]">{{ filteredBaselineScholars.length }} verified baseline profiles · select a scholar to inspect their answers</p></div></header>
+								<div class="overflow-x-auto px-3 pb-4">
+									<table class="w-full min-w-[760px] text-left text-sm">
+										<thead><tr class="text-[11px] font-semibold uppercase tracking-wide text-[#858891]"><th class="px-4 py-3">Scholar</th><th class="px-4 py-3">Cohort</th><th class="px-4 py-3">Age</th><th class="px-4 py-3">Gender</th><th class="px-4 py-3">Institution</th><th class="px-4 py-3">Programme</th></tr></thead>
+										<tbody>
+											<tr v-for="scholar in filteredBaselineScholars" :key="scholar.name" tabindex="0" class="row-hover cursor-pointer" @click="selectedBaselineScholar = scholar" @keydown.enter="selectedBaselineScholar = scholar">
+												<td class="rounded-l-2xl px-4 py-3 font-medium text-[#33353A]">{{ scholar.scholar_code || scholar.full_name }}</td>
+												<td class="px-4 py-3 text-[#555860]">{{ scholar.cohort || '—' }}</td>
+												<td class="px-4 py-3 text-[#555860]">{{ scholar.age ?? '—' }}</td>
+												<td class="px-4 py-3 text-[#555860]">{{ scholar.gender || '—' }}</td>
+												<td class="px-4 py-3 text-[#555860]">{{ scholar.institution || '—' }}</td>
+												<td class="rounded-r-2xl px-4 py-3 text-[#555860]">{{ scholar.course_programme || scholar.study_programme || scholar.study_program || '—' }}</td>
+											</tr>
+											<tr v-if="!filteredBaselineScholars.length"><td colspan="6" class="px-5 py-8 text-center text-sm text-[#858891]">No scholars match the current filters.</td></tr>
+										</tbody>
+									</table>
+								</div>
+							</section>
+
+							<div v-if="selectedBaselineScholar" class="fixed inset-0 z-40 flex justify-end bg-[#25272B]/40 backdrop-blur-[2px]" @click.self="selectedBaselineScholar = null">
+								<aside class="h-full w-full max-w-xl overflow-y-auto rounded-l-[32px] bg-white p-5 shadow-xl sm:p-7" role="dialog" aria-modal="true" aria-label="Scholar baseline profile">
+									<div class="flex items-start justify-between gap-4">
+										<div>
+											<span class="chip">Baseline cycle {{ selectedBaselineScholar.cycle }}</span>
+											<h3 class="mt-3 text-xl font-semibold">{{ selectedBaselineScholar.full_name }}</h3>
+											<p class="mt-1 text-sm text-[#737780]">{{ selectedBaselineScholar.scholar_code }}</p>
+										</div>
+										<button class="btn btn-secondary" @click="selectedBaselineScholar = null">Close</button>
+									</div>
+									<div v-for="group in selectedScholarGroups" :key="group.title" class="mt-5 rounded-3xl bg-[#F4F5F7] p-5">
+										<h4 class="text-xs font-semibold uppercase tracking-wide text-[#A10E24]">{{ group.title }}</h4>
+										<dl class="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-x-4 gap-y-3 text-sm">
+											<template v-for="item in group.rows" :key="item.label"><dt class="text-[#737780]">{{ item.label }}</dt><dd class="m-0 whitespace-pre-line break-words font-medium text-[#25272B]">{{ item.value }}</dd></template>
+										</dl>
+									</div>
+									<router-link :to="{ name: 'ProgrammeClientDetail', params: { name: selectedBaselineScholar.name } }" class="btn btn-dark mt-6">Open full client record</router-link>
+								</aside>
+							</div>
 						</template>
 
 						<!-- ============ OVERVIEW ============ -->
 						<template v-if="s.key === 'overview'">
 							<div class="grid grid-cols-2 gap-3 md:grid-cols-5">
-								<div v-for="kpi in overviewKpis" :key="kpi.label" class="rounded-xl border border-[#E4E6EA] bg-white p-4"><strong class="block text-2xl font-semibold tabular-nums text-[#C8102E]">{{ kpi.value }}</strong><span class="mt-1 block text-xs text-[#737780]">{{ kpi.label }}</span></div>
+								<div v-for="kpi in overviewKpis" :key="kpi.label" class="kpi">
+									<div class="flex items-start justify-between gap-2">
+										<strong class="kpi-value">{{ kpi.value }}</strong>
+										<span v-if="kpi.chip" class="delta"><TrendingUp :size="11" /> {{ kpi.chip }}</span>
+									</div>
+									<span class="kpi-label">{{ kpi.label }}</span>
+								</div>
 							</div>
 
 							<div class="sec-label">A. Programme delivery</div>
 							<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+								<!-- Pipeline as capsules -->
 								<article class="viz-card">
 									<header class="card-head"><div><h3 class="text-sm font-semibold">Programme pipeline</h3><p class="mt-0.5 text-xs text-[#858891]">From registration to delivered sessions</p></div></header>
-									<div class="space-y-3 p-5">
-										<div v-for="row in pipeline" :key="row.name" class="flex items-center gap-3 text-xs">
-											<span class="w-32 shrink-0 truncate text-[#555860]" :title="row.name">{{ row.name }}</span>
-											<div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="bar-fill h-full rounded bg-[#C8102E]" :style="{ '--w': `${row.pct}%` }"></div></div>
-											<strong class="w-20 text-right tabular-nums">{{ row.value }} · {{ row.pct }}%</strong>
+									<div class="flex h-56 items-stretch gap-3 px-5">
+										<div v-for="row in pipeline" :key="row.name" class="capsule" :title="`${row.name}: ${row.value} (${row.pct}%)`">
+											<div class="capsule-fill" :style="{ '--h': `${Math.max(row.pct, 14)}%`, background: grad(row.color, 'v') }">
+												<span class="capsule-badge">{{ row.value }}</span>
+											</div>
 										</div>
 									</div>
-									<p class="border-t border-[#ECEDEF] bg-white px-5 py-3 text-xs text-[#737780]">Percentages are shares of registered clients.</p>
+									<div class="flex gap-3 px-5 pt-2">
+										<span v-for="row in pipeline" :key="row.name" class="min-w-0 flex-1 text-center text-[11px] leading-4 text-[#858891]">{{ row.name }}<b class="mt-0.5 block font-semibold text-[#25272B]">{{ row.pct }}%</b></span>
+									</div>
+									<p class="px-5 pb-5 pt-3 text-xs text-[#858891]">Percentages are shares of registered clients.</p>
 								</article>
 
+								<!-- Coverage as tiles -->
 								<article class="viz-card">
 									<header class="card-head"><div><h3 class="text-sm font-semibold">Coverage rates</h3><p class="mt-0.5 text-xs text-[#858891]">How far each service reaches</p></div></header>
-									<div class="space-y-3 p-5">
-										<div v-for="row in coverage" :key="row.name" class="flex items-center gap-3 text-xs">
-											<span class="w-32 shrink-0 truncate text-[#555860]" :title="row.detail">{{ row.name }}</span>
-											<div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="bar-fill h-full rounded bg-[#2F6F8F]" :style="{ '--w': `${row.pct}%` }"></div></div>
-											<strong class="w-20 text-right tabular-nums">{{ row.pct }}%</strong>
+									<div class="grid grid-cols-2 gap-3 px-5">
+										<div v-for="(row, i) in coverage" :key="row.name" class="tile" :class="i % 3 === 1 ? 'tile-yellow' : 'tile-purple'">
+											<span class="text-xs text-[#555860]">{{ row.name }}</span>
+											<strong class="mt-1 block text-2xl font-semibold leading-8 tabular-nums">{{ row.pct }}%</strong>
+											<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/70"><div class="bar-fill h-full rounded-full" :style="{ '--w': `${row.pct}%`, background: i % 3 === 1 ? '#C9A227' : '#C8102E' }"></div></div>
 										</div>
 									</div>
-									<ul class="space-y-1 border-t border-[#ECEDEF] bg-white px-5 py-3 text-xs text-[#737780]"><li v-for="row in coverage" :key="row.name">{{ row.detail }}</li></ul>
+									<ul class="space-y-1 px-5 pb-5 pt-4 text-xs text-[#858891]"><li v-for="row in coverage" :key="row.name">{{ row.detail }}</li></ul>
 								</article>
 
 								<article class="viz-card md:col-span-2 xl:col-span-1">
 									<header class="card-head"><div><h3 class="text-sm font-semibold">Key insights</h3><p class="mt-0.5 text-xs text-[#858891]">Generated from the figures</p></div></header>
-									<ul class="divide-y divide-[#F0F1F3]">
-										<li v-for="(text, n) in insights" :key="n" class="flex items-start gap-3 px-5 py-3 text-[13px] leading-5 text-[#44474E]"><span class="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C8102E]"></span>{{ text }}</li>
+									<ul class="space-y-1 px-3 pb-4">
+										<li v-for="(text, n) in insights" :key="n" class="row-hover flex items-start gap-3 rounded-2xl px-3 py-2.5 text-[13px] leading-5 text-[#44474E]"><span class="mt-[7px] h-2 w-2 shrink-0 rounded-full" :style="{ background: PALETTE[n % 3] }"></span>{{ text }}</li>
 										<li v-if="!insights.length" class="px-5 py-8 text-center text-sm text-[#858891]">No insights available yet.</li>
 									</ul>
 								</article>
@@ -113,14 +175,14 @@
 								<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 									<article v-for="g in glance" :key="g.key" class="viz-card">
 										<header class="card-head"><div><h3 class="text-sm font-semibold">{{ g.title }}</h3><p class="mt-0.5 text-xs text-[#858891]">{{ g.total }} responses</p></div></header>
-										<div class="p-5">
-											<div class="flex h-7 gap-0.5 overflow-hidden rounded-md bg-[#ECEAE4]">
-												<span v-for="seg in g.grouped" :key="seg.name" class="stack-seg h-full" :style="{ width: `${seg.share}%`, background: seg.color }" :title="`${seg.name}: ${seg.count} (${seg.pct}%)`"></span>
+										<div class="px-5 pb-5">
+											<div class="flex h-8 gap-1 overflow-hidden rounded-full bg-[#ECEAE4] p-1">
+												<span v-for="seg in g.grouped" :key="seg.name" class="stack-seg h-full rounded-full" :style="{ width: `${seg.share}%`, background: seg.color }" :title="`${seg.name}: ${seg.count} (${seg.pct}%)`"></span>
 											</div>
 											<div class="mt-4 space-y-2">
 												<div v-for="seg in g.grouped" :key="seg.name" class="flex items-center justify-between gap-2 text-xs">
-													<span class="flex min-w-0 items-center gap-2"><i class="h-2.5 w-2.5 shrink-0 rounded-sm" :style="{ background: seg.color }"></i><span class="truncate">{{ seg.name }}</span></span>
-													<strong class="shrink-0 tabular-nums">{{ seg.pct }}% ({{ seg.count }})</strong>
+													<span class="flex min-w-0 items-center gap-2"><i class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: seg.color }"></i><span class="truncate text-[#555860]">{{ seg.name }}</span></span>
+													<strong class="shrink-0 font-semibold tabular-nums">{{ seg.pct }}% ({{ seg.count }})</strong>
 												</div>
 											</div>
 										</div>
@@ -131,23 +193,127 @@
 
 						<!-- ============ CLIENTS KPIs ============ -->
 						<div v-if="s.key === 'clients'" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-							<div v-for="kpi in clientKpis" :key="kpi.label" class="rounded-xl border border-[#E4E6EA] bg-white p-4"><strong class="block text-2xl font-semibold tabular-nums text-[#C8102E]">{{ kpi.value }}</strong><span class="mt-1 block text-xs text-[#737780]">{{ kpi.label }}</span></div>
+							<div v-for="kpi in clientKpis" :key="kpi.label" class="kpi"><strong class="kpi-value">{{ kpi.value }}</strong><span class="kpi-label">{{ kpi.label }}</span></div>
 						</div>
 
-						<!-- Sessions -->
+						<!-- ============ SESSIONS ============ -->
 						<template v-if="s.key === 'sessions'">
 							<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-								<div v-for="kpi in sessionKpis" :key="kpi.label" class="rounded-xl border border-[#E4E6EA] bg-white p-4"><strong class="block text-2xl font-semibold text-[#C8102E]">{{ kpi.value }}</strong><span class="mt-1 block text-xs text-[#737780]">{{ kpi.label }}</span></div>
+								<div v-for="kpi in sessionKpis" :key="kpi.label" class="kpi"><strong class="kpi-value">{{ kpi.value }}</strong><span class="kpi-label">{{ kpi.label }}</span></div>
 							</div>
+
 							<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-								<article class="viz-card"><header class="card-head"><div><h3 class="text-sm font-semibold">Sessions per month</h3><p class="mt-0.5 text-xs text-[#858891]">Completed sessions, cumulative</p></div></header><div v-if="monthRows.length" class="flex h-52 items-end gap-2 p-5"><div v-for="row in monthRows" :key="row.key" class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 text-xs"><span class="font-medium tabular-nums">{{ row.count }}</span><div class="month-bar w-full rounded-t bg-[#C8102E]" :style="{ height: `${Math.max(4, row.count / maxMonth * 100)}%` }"></div><span class="text-[#737780]">{{ row.label }}</span></div></div><p v-else class="p-8 text-center text-sm text-[#858891]">No completed sessions recorded.</p></article>
-								<article class="viz-card"><header class="card-head"><div><h3 class="text-sm font-semibold">Scholar breakdown</h3><p class="mt-0.5 text-xs text-[#858891]">Scholars grouped by sessions received</p></div></header><div class="space-y-3 p-5"><div v-for="row in frequencyRows" :key="row.label" class="flex items-center gap-3 text-xs"><span class="w-24 shrink-0 text-[#555860]">{{ row.label }}</span><div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="h-full rounded bg-[#C8102E]" :style="{ width: `${row.count / maxFrequency * 100}%` }"></div></div><strong class="w-20 text-right">{{ row.count }} scholars</strong></div><p v-if="!frequencyRows.length" class="text-center text-sm text-[#858891]">No scholar sessions recorded.</p></div></article>
-								<article class="viz-card"><header class="card-head"><div><h3 class="text-sm font-semibold">Sessions by gender</h3><p class="mt-0.5 text-xs text-[#858891]">Share of completed sessions</p></div></header><div v-if="sessionGenderRows.length" class="flex flex-col items-center gap-5 p-5 sm:flex-row"><div class="aspect-square w-36 shrink-0 rounded-full" :style="{ background: sessionGenderPie }" role="img" :aria-label="`Sessions by gender: ${sessionGenderRows.map((row) => `${row.name} ${pct(row.count, sessionGenderTotal)}%`).join(', ')}`"></div><ul class="w-full space-y-2 text-xs"><li v-for="row in sessionGenderRows" :key="row.name" class="flex items-center justify-between gap-3"><span class="flex min-w-0 items-center gap-2"><i class="h-2.5 w-2.5 shrink-0 rounded-sm" :class="row.color"></i><span class="truncate">{{ row.name }}</span></span><strong class="shrink-0 tabular-nums">{{ row.count }} · {{ pct(row.count, sessionGenderTotal) }}%</strong></li></ul></div><p v-else class="p-8 text-center text-sm text-[#858891]">No gender data recorded.</p></article>
-								<article v-for="group in sessionBarGroups" :key="group.title" class="viz-card"><header class="card-head"><div><h3 class="text-sm font-semibold">{{ group.title }}</h3></div></header><div class="space-y-4 p-5"><div v-for="row in group.rows" :key="row.name" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-xs"><span class="col-span-2 whitespace-normal break-words leading-5 text-[#555860]" :title="row.name">{{ row.name }}</span><div class="h-3 min-w-0 overflow-hidden rounded bg-[#ECEAE4]"><div class="h-full rounded" :class="row.color" :style="{ width: `${row.count / group.total * 100}%` }"></div></div><strong class="whitespace-nowrap text-right tabular-nums">{{ row.count }} · {{ pct(row.count, group.total) }}%</strong></div><p v-if="!group.rows.length" class="text-center text-sm text-[#858891]">No data recorded.</p></div></article>
-								<article class="viz-card"><header class="card-head"><div><h3 class="text-sm font-semibold">Session mode</h3><p class="mt-0.5 text-xs text-[#858891]">Share of completed sessions</p></div></header><div class="p-5"><div class="flex h-7 overflow-hidden rounded-md"><div v-for="row in modeRows" :key="row.name" :class="row.color" :style="{ width: `${pct(row.count, done)}%` }"></div></div><div class="mt-4 space-y-2"><div v-for="row in modeRows" :key="row.name" class="flex items-center justify-between gap-2 text-xs"><span class="flex items-center gap-2"><i class="h-2.5 w-2.5 rounded-sm" :class="row.color"></i>{{ row.name }}</span><strong>{{ pct(row.count, done) }}% ({{ row.count }})</strong></div></div></div></article>
-								<article class="viz-card"><header class="card-head"><div><h3 class="text-sm font-semibold">Counsellors and number of cases</h3><p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p></div></header><div class="space-y-3 p-5"><div v-for="row in counsellorRows" :key="row.counsellor" class="grid grid-cols-[minmax(0,1fr)_2fr_auto] items-center gap-3 text-xs"><span class="truncate text-[#555860]">{{ row.counsellor }}</span><div class="h-3 overflow-hidden rounded bg-[#ECEAE4]"><div class="h-full rounded bg-[#C8102E]" :style="{ width: `${row.clients / maxCounsellorClients * 100}%` }"></div></div><strong class="whitespace-nowrap text-right">{{ row.clients }} cases · {{ row.sessions }} sess.</strong></div><p v-if="!counsellorRows.length" class="text-center text-sm text-[#858891]">No counsellor sessions recorded.</p></div></article>
+								<!-- Line chart -->
+								<article class="viz-card md:col-span-2">
+									<header class="card-head">
+										<div><h3 class="text-sm font-semibold">Sessions per month</h3><p class="mt-0.5 text-xs text-[#858891]">Completed sessions, monthly and cumulative</p></div>
+										<div class="flex items-center gap-4 text-xs text-[#555860]">
+											<span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-[#C8102E]"></i>Monthly</span>
+											<span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-[#C9A227]"></i>Cumulative</span>
+										</div>
+									</header>
+									<div v-if="monthChart" class="px-5 pb-5">
+										<div class="relative h-56" @mouseleave="activeMonth = null">
+											<svg viewBox="0 0 600 200" preserveAspectRatio="none" class="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+												<defs>
+													<linearGradient id="month-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#C8102E" stop-opacity=".28" /><stop offset="1" stop-color="#C8102E" stop-opacity="0" /></linearGradient>
+												</defs>
+												<line v-for="n in 4" :key="n" x1="0" x2="600" :y1="n * 40" :y2="n * 40" stroke="#ECEDEF" stroke-width="1" vector-effect="non-scaling-stroke" />
+												<path :d="monthChart.area" fill="url(#month-fill)" />
+												<path :d="monthChart.cumLine" fill="none" stroke="#C9A227" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+												<path :d="monthChart.line" fill="none" stroke="#C8102E" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+											</svg>
+											<div class="absolute inset-y-0 border-l border-dashed border-[#25272B]/40" :style="{ left: `${monthChart.pts[activeIdx].xp}%` }"></div>
+											<span class="chart-dot" :style="{ left: `${monthChart.pts[activeIdx].xp}%`, top: `${monthChart.pts[activeIdx].ycp}%`, borderColor: '#C9A227' }"></span>
+											<span class="chart-dot" :style="{ left: `${monthChart.pts[activeIdx].xp}%`, top: `${monthChart.pts[activeIdx].yp}%`, borderColor: '#C8102E' }"></span>
+											<div class="pointer-events-none absolute top-0 flex -translate-x-1/2 gap-2" :style="{ left: `${Math.min(86, Math.max(14, monthChart.pts[activeIdx].xp))}%` }">
+												<span class="tip"><i class="bg-[#C8102E]"></i>{{ monthChart.pts[activeIdx].count }}</span>
+												<span class="tip"><i class="bg-[#C9A227]"></i>{{ monthChart.pts[activeIdx].cum }}</span>
+											</div>
+											<div class="absolute inset-0 flex">
+												<button v-for="(p, i) in monthChart.pts" :key="p.key" type="button" class="h-full flex-1 cursor-crosshair" :aria-label="`${p.label}: ${p.count} sessions`" @mouseenter="activeMonth = i" @focus="activeMonth = i"></button>
+											</div>
+										</div>
+										<div class="mt-3 flex">
+											<span v-for="(p, i) in monthChart.pts" :key="p.key" class="flex flex-1 justify-center text-xs text-[#858891]"><span class="rounded-full px-2.5 py-0.5 transition" :class="i === activeIdx ? 'bg-[#25272B] font-semibold text-white' : ''">{{ p.label }}</span></span>
+										</div>
+									</div>
+									<p v-else class="p-8 text-center text-sm text-[#858891]">No completed sessions recorded.</p>
+								</article>
+
+								<article class="viz-card">
+									<header class="card-head"><div><h3 class="text-sm font-semibold">Scholar breakdown</h3><p class="mt-0.5 text-xs text-[#858891]">Scholars grouped by sessions received</p></div></header>
+									<div class="space-y-3 px-5 pb-5">
+										<div v-for="row in frequencyRows" :key="row.label" class="flex items-center gap-3 text-xs">
+											<span class="w-20 shrink-0 text-[#555860]">{{ row.label }}</span>
+											<div class="track"><div class="fill" :style="{ width: `${row.count / maxFrequency * 100}%`, background: grad('#C8102E') }"></div></div>
+											<strong class="w-20 text-right font-semibold">{{ row.count }} scholars</strong>
+										</div>
+										<p v-if="!frequencyRows.length" class="text-center text-sm text-[#858891]">No scholar sessions recorded.</p>
+									</div>
+								</article>
+
+								<article class="viz-card">
+									<header class="card-head"><div><h3 class="text-sm font-semibold">Sessions by gender</h3><p class="mt-0.5 text-xs text-[#858891]">Share of completed sessions</p></div></header>
+									<div v-if="sessionGenderRows.length" class="flex flex-col items-center gap-5 px-5 pb-5 sm:flex-row">
+										<div class="relative aspect-square w-36 shrink-0">
+											<div class="h-full w-full rounded-full" :style="{ background: sessionGenderPie }" role="img" :aria-label="`Sessions by gender: ${sessionGenderRows.map((row) => `${row.name} ${pct(row.count, sessionGenderTotal)}%`).join(', ')}`"></div>
+											<div class="absolute inset-[22%] flex flex-col items-center justify-center rounded-full bg-white"><span class="text-xl font-semibold tabular-nums">{{ sessionGenderTotal }}</span><span class="text-[11px] text-[#858891]">sessions</span></div>
+										</div>
+										<ul class="w-full space-y-2 text-xs">
+											<li v-for="row in sessionGenderRows" :key="row.name" class="flex items-center justify-between gap-3"><span class="flex min-w-0 items-center gap-2"><i class="h-2.5 w-2.5 shrink-0 rounded-full" :class="row.color"></i><span class="truncate text-[#555860]">{{ row.name }}</span></span><strong class="shrink-0 font-semibold tabular-nums">{{ row.count }} · {{ pct(row.count, sessionGenderTotal) }}%</strong></li>
+										</ul>
+									</div>
+									<p v-else class="p-8 text-center text-sm text-[#858891]">No gender data recorded.</p>
+								</article>
+
+								<!-- Sessions per college: ranked list -->
+								<article v-for="group in sessionBarGroups" :key="group.title" class="viz-card">
+									<header class="card-head"><div><h3 class="text-sm font-semibold">{{ group.title }}</h3><p class="mt-0.5 text-xs text-[#858891]">Ranked by completed sessions</p></div></header>
+									<ul class="max-h-80 space-y-1 overflow-y-auto px-3 pb-4">
+										<li v-for="(row, i) in group.rows" :key="row.name" class="flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-xs" :class="i === 0 ? 'bg-gradient-to-r from-[#FCE8EB] to-white' : 'row-hover'">
+											<span class="flex min-w-0 items-center gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold" :class="i === 0 ? 'bg-[#C8102E] text-white' : 'bg-[#ECEAE4] text-[#555860]'">{{ i + 1 }}</span><span class="whitespace-normal break-words leading-4 text-[#33353A]" :title="row.name">{{ row.name }}</span></span>
+											<strong class="shrink-0 font-semibold tabular-nums">{{ row.count }} <span class="font-normal text-[#858891]">· {{ pct(row.count, group.total) }}%</span></strong>
+										</li>
+										<li v-if="!group.rows.length" class="py-6 text-center text-sm text-[#858891]">No data recorded.</li>
+									</ul>
+								</article>
+
+								<article class="viz-card">
+									<header class="card-head"><div><h3 class="text-sm font-semibold">Session mode</h3><p class="mt-0.5 text-xs text-[#858891]">Share of completed sessions</p></div></header>
+									<div class="px-5 pb-5">
+										<div class="flex h-8 gap-1 overflow-hidden rounded-full bg-[#ECEAE4] p-1"><div v-for="row in modeRows" :key="row.name" class="rounded-full" :class="row.color" :style="{ width: `${pct(row.count, done)}%` }"></div></div>
+										<div class="mt-4 space-y-2"><div v-for="row in modeRows" :key="row.name" class="flex items-center justify-between gap-2 text-xs"><span class="flex items-center gap-2 text-[#555860]"><i class="h-2.5 w-2.5 rounded-full" :class="row.color"></i>{{ row.name }}</span><strong class="font-semibold">{{ pct(row.count, done) }}% ({{ row.count }})</strong></div></div>
+									</div>
+								</article>
+
+								<!-- Counsellors as a list with value pills -->
+								<article class="viz-card">
+									<header class="card-head"><div><h3 class="text-sm font-semibold">Counsellors and cases</h3><p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p></div></header>
+									<ul class="max-h-80 space-y-1 overflow-y-auto px-3 pb-4">
+										<li v-for="row in counsellorRows" :key="row.counsellor" class="row-hover flex items-center gap-3 rounded-2xl px-3 py-2.5">
+											<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F2C4CC] to-[#FCE8EB] text-xs font-semibold text-[#A10E24]">{{ initials(row.counsellor) }}</span>
+											<div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-[#33353A]">{{ row.counsellor }}</p><p class="text-[11px] text-[#858891]">{{ row.sessions }} sessions</p></div>
+											<div class="w-24 shrink-0"><div class="h-1.5 overflow-hidden rounded-full bg-[#ECEAE4]"><div class="h-full rounded-full bg-[#C8102E]" :style="{ width: `${row.clients / maxCounsellorClients * 100}%` }"></div></div></div>
+											<span class="value-pill">{{ row.clients }}<small>cases</small></span>
+										</li>
+										<li v-if="!counsellorRows.length" class="py-6 text-center text-sm text-[#858891]">No counsellor sessions recorded.</li>
+									</ul>
+								</article>
 							</div>
-							<article class="viz-card mt-4"><header class="card-head"><div><h3 class="text-sm font-semibold">Counsellor observation summary</h3><p class="mt-0.5 text-xs text-[#858891]">Percent of recorded answers; blank responses are excluded</p></div></header><div class="space-y-5 p-5"><div v-for="question in observationRows" :key="question.field"><p class="mb-2 text-sm font-medium">{{ question.label }} <span class="text-xs font-normal text-[#858891]">({{ question.responses }} responses)</span></p><div class="flex h-6 overflow-hidden rounded-md"><div v-for="(item, answer) in question.percentages" :key="answer" class="flex items-center justify-center overflow-hidden text-[10px] font-semibold text-white" :class="observationColor(answer)" :style="{ width: `${item}%` }" :title="`${answer}: ${item}%`">{{ item >= 12 ? `${answer} ${item}%` : '' }}</div></div><div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#737780]"><span v-for="(item, answer) in question.percentages" :key="answer">{{ answer }} {{ item }}%</span></div></div></div></article>
+
+							<article class="viz-card mt-4">
+								<header class="card-head"><div><h3 class="text-sm font-semibold">Counsellor observation summary</h3><p class="mt-0.5 text-xs text-[#858891]">Percent of recorded answers; blank responses are excluded</p></div></header>
+								<div class="space-y-5 px-5 pb-5">
+									<div v-for="question in observationRows" :key="question.field">
+										<p class="mb-2 text-sm font-medium text-[#33353A]">{{ question.label }} <span class="text-xs font-normal text-[#858891]">({{ question.responses }} responses)</span></p>
+										<div class="flex h-7 gap-1 overflow-hidden rounded-full bg-[#ECEAE4] p-1">
+											<div v-for="(item, answer) in question.percentages" :key="answer" class="flex items-center justify-center overflow-hidden rounded-full text-[10px] font-semibold text-white" :class="observationColor(answer)" :style="{ width: `${item}%` }" :title="`${answer}: ${item}%`">{{ item >= 12 ? `${answer} ${item}%` : '' }}</div>
+										</div>
+										<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#737780]"><span v-for="(item, answer) in question.percentages" :key="answer">{{ answer }} {{ item }}%</span></div>
+									</div>
+								</div>
+							</article>
 						</template>
 
 						<!-- ============ OVERVIEW + CLIENTS: grouped chart cards ============ -->
@@ -158,11 +324,11 @@
 									<article v-for="c in g.cards" :key="c.key" class="viz-card min-w-0">
 										<header class="card-head">
 											<div class="min-w-0">
-												<h3 class="truncate text-sm font-semibold text-[#25272B]">{{ c.title }}</h3>
+												<h3 class="truncate text-sm font-semibold">{{ c.title }}</h3>
 												<p class="mt-0.5 truncate text-xs text-[#858891]">{{ c.subtitle || (c.total !== undefined ? `${c.total} responses` : '') }}</p>
 											</div>
 											<!-- Click to switch, double-click to pin as this card's default -->
-											<div v-if="c.kind === 'dist' && !c.empty" class="no-print inline-flex shrink-0 select-none rounded-lg bg-[#F4F5F7] p-0.5" role="group" :aria-label="`Chart type for ${c.title}`">
+											<div v-if="c.kind === 'dist' && !c.empty" class="no-print view-switch" role="group" :aria-label="`Chart type for ${c.title}`">
 												<button
 													v-for="o in distViews" :key="o.v" type="button" class="view-btn"
 													:class="viewOf(c) === o.v ? 'view-btn-on' : ''"
@@ -178,7 +344,7 @@
 											<span v-else-if="c.chip" class="chip">{{ c.chip }}</span>
 										</header>
 
-										<div class="p-5">
+										<div class="px-5 pb-5">
 											<p v-if="c.empty" class="py-6 text-center text-sm text-[#858891]">No recorded responses</p>
 
 											<template v-else-if="c.kind === 'dist'">
@@ -187,8 +353,8 @@
 													<div class="space-y-3">
 														<div v-for="r in shownRows(c)" :key="r.name" class="flex items-center gap-3 text-xs">
 															<span class="w-28 shrink-0 truncate text-[#555860]" :title="r.name">{{ r.name }}</span>
-															<div class="h-3 flex-1 overflow-hidden rounded bg-[#ECEAE4]"><div class="bar-fill h-full rounded" :style="{ '--w': `${r.pct}%`, background: c.color }"></div></div>
-															<strong class="w-20 text-right tabular-nums">{{ r.count }} · {{ r.pct }}%</strong>
+															<div class="track"><div class="bar-fill fill" :style="{ '--w': `${r.pct}%`, background: grad(c.color) }"></div></div>
+															<strong class="w-20 text-right font-semibold tabular-nums">{{ r.count }} · {{ r.pct }}%</strong>
 														</div>
 													</div>
 													<button v-if="c.rows.length > 8" type="button" class="no-print mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#A10E24] hover:underline" @click="expanded[c.key] = !expanded[c.key]">
@@ -198,14 +364,14 @@
 
 												<!-- Columns -->
 												<div v-else-if="viewOf(c) === 'columns'" :key="`${c.key}-columns`" class="view-swap">
-													<div class="col-grid flex h-44 items-end gap-2 border-b border-[#ECEDEF] px-1">
+													<div class="col-grid flex h-44 items-end gap-2 px-1">
 														<div v-for="r in c.rows.slice(0, 14)" :key="r.name" class="group flex h-full min-w-0 flex-1 flex-col items-center justify-end" :title="`${r.name}: ${r.count} (${r.pct}%)`">
-															<span class="mb-1 text-[11px] font-medium tabular-nums text-[#555860]">{{ r.count }}</span>
-															<span class="col-bar w-full max-w-[44px] rounded-t transition group-hover:opacity-80" :style="{ '--h': `${Math.max(r.rel, 3)}%`, background: c.color }"></span>
+															<span class="mb-1 text-[11px] font-semibold tabular-nums text-[#555860]">{{ r.count }}</span>
+															<span class="col-bar w-full max-w-[44px] rounded-2xl transition group-hover:opacity-80" :style="{ '--h': `${Math.max(r.rel, 6)}%`, background: grad(c.color, 'v') }"></span>
 														</div>
 													</div>
 													<div class="mt-2 flex gap-2 px-1">
-														<span v-for="r in c.rows.slice(0, 14)" :key="r.name" class="min-w-0 flex-1 truncate text-center text-[11px] text-[#737780]" :title="r.name">{{ r.name }}</span>
+														<span v-for="r in c.rows.slice(0, 14)" :key="r.name" class="min-w-0 flex-1 truncate text-center text-[11px] text-[#858891]" :title="r.name">{{ r.name }}</span>
 													</div>
 													<p v-if="c.rows.length > 14" class="mt-2 text-center text-[11px] text-[#A0A2A8]">Showing the first 14 of {{ c.rows.length }} categories</p>
 												</div>
@@ -223,10 +389,23 @@
 														</span>
 													</div>
 													<div class="min-w-0 flex-1 space-y-1 self-stretch">
-														<div v-for="r in c.grouped" :key="r.name" class="legend-row flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs" @mouseenter="hot[c.key] = r.name" @mouseleave="hot[c.key] = ''">
-															<span class="flex min-w-0 items-center gap-2"><i class="h-2.5 w-2.5 shrink-0 rounded-sm" :style="{ background: r.color }"></i><span class="truncate text-[#555860]">{{ r.name }}</span></span>
-															<strong class="shrink-0 tabular-nums">{{ r.count }} · {{ r.pct }}%</strong>
+														<div v-for="r in c.grouped" :key="r.name" class="legend-row flex items-center justify-between gap-2 rounded-xl px-2 py-1 text-xs" @mouseenter="hot[c.key] = r.name" @mouseleave="hot[c.key] = ''">
+															<span class="flex min-w-0 items-center gap-2"><i class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: r.color }"></i><span class="truncate text-[#555860]">{{ r.name }}</span></span>
+															<strong class="shrink-0 font-semibold tabular-nums">{{ r.count }} · {{ r.pct }}%</strong>
 														</div>
+													</div>
+												</div>
+
+												<!-- Bubbles -->
+												<div v-else-if="viewOf(c) === 'bubbles'" :key="`${c.key}-bubbles`" class="view-swap">
+													<div class="flex min-h-[190px] flex-wrap items-center justify-center gap-x-1 gap-y-2 py-2">
+														<div v-for="(r, i) in c.grouped" :key="r.name" class="bubble" :style="bubbleStyle(r, i)" :title="`${r.name}: ${r.count} (${r.pct}%)`">
+															<strong class="font-semibold" :style="{ fontSize: `${bubbleSize(r) > 110 ? 24 : bubbleSize(r) > 80 ? 17 : 13}px` }">{{ r.pct }}%</strong>
+															<span v-if="bubbleSize(r) >= 96" class="max-w-[80%] truncate text-[10px] opacity-80">{{ r.name }}</span>
+														</div>
+													</div>
+													<div class="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-[#858891]">
+														<span v-for="r in c.grouped" :key="r.name" class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full" :style="{ background: r.color }"></i>{{ r.name }}</span>
 													</div>
 												</div>
 											</template>
@@ -237,15 +416,15 @@
 													<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 														<span class="text-sm font-semibold text-[#33353A]">{{ p.name }} <span class="text-xs font-normal text-[#858891]">n = {{ p.n }}</span></span>
 														<span class="flex items-center gap-4 text-xs text-[#555860]">
-															<span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#C8102E]"></span>Mean <b class="tabular-nums text-[#25272B]">{{ p.mean }}</b></span>
-															<span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rotate-45 bg-[#2F6F8F]"></span>Median <b class="tabular-nums text-[#25272B]">{{ p.median }}</b></span>
+															<span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#C8102E]"></span>Mean <b class="font-semibold tabular-nums text-[#25272B]">{{ p.mean }}</b></span>
+															<span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rotate-45 bg-[#C9A227]"></span>Median <b class="font-semibold tabular-nums text-[#25272B]">{{ p.median }}</b></span>
 															<span v-if="p.min !== null" class="text-[#858891]">Range {{ p.min }}–{{ p.max }}</span>
 														</span>
 													</div>
 													<div class="relative mt-4 h-6">
-														<div class="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded bg-[#ECEAE4]"></div>
-														<div v-if="p.min !== null" class="plot-range absolute top-1/2 h-3 -translate-y-1/2 rounded bg-[#F2C4CC]" :style="{ left: `${p.minPos}%`, width: `${Math.max(p.maxPos - p.minPos, 1)}%` }"></div>
-														<span class="plot-dot absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-white bg-[#2F6F8F] shadow" :style="{ left: `${p.medianPos}%` }" :title="`Median ${p.median}`"></span>
+														<div class="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-full bg-[#ECEAE4]"></div>
+														<div v-if="p.min !== null" class="plot-range absolute top-1/2 h-3 -translate-y-1/2 rounded-full bg-[#F2C4CC]" :style="{ left: `${p.minPos}%`, width: `${Math.max(p.maxPos - p.minPos, 1)}%` }"></div>
+														<span class="plot-dot absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-sm border-2 border-white bg-[#C9A227] shadow" :style="{ left: `${p.medianPos}%` }" :title="`Median ${p.median}`"></span>
 														<span class="plot-dot absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#C8102E] shadow" :style="{ left: `${p.meanPos}%` }" :title="`Mean ${p.mean}`"></span>
 													</div>
 													<div class="relative mt-1 h-4 text-[10px] tabular-nums text-[#A0A2A8]">
@@ -255,15 +434,15 @@
 											</div>
 										</div>
 
-										<p v-if="c.kind === 'dist' && c.top" class="flex items-center gap-2 border-t border-[#ECEDEF] bg-white px-5 py-3 text-xs text-[#737780]">
-											<TrendingUp :size="13" class="shrink-0 text-[#A10E24]" /> Most common: <b class="truncate font-semibold text-[#33353A]">{{ c.top.name }}</b> · {{ c.top.pct }}%
+										<p v-if="c.kind === 'dist' && c.top" class="mx-3 mb-3 flex items-center gap-2 rounded-2xl bg-[#F4F5F7] px-4 py-2.5 text-xs text-[#555860]">
+											<TrendingUp :size="13" class="shrink-0 text-[#A10E24]" /> Most common: <b class="truncate font-semibold text-[#25272B]">{{ c.top.name }}</b> · {{ c.top.pct }}%
 										</p>
 									</article>
 								</div>
 							</template>
 
 							<div v-if="s.key === 'clients' && !groupsFor(s).length" class="viz-card px-5 py-14 text-center">
-								<span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F5F7] text-[#858891]"><Search :size="22" /></span>
+								<span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ECEAE4] text-[#858891]"><Search :size="22" /></span>
 								<p class="mt-3 text-sm font-semibold text-[#33353A]">No charts match “{{ q }}”</p>
 								<button type="button" class="mt-2 text-xs font-semibold text-[#A10E24] hover:underline" @click="q = ''">Clear search</button>
 							</div>
@@ -275,7 +454,7 @@
 
 		<!-- Default-set confirmation -->
 		<Transition name="toast">
-			<div v-if="toast" class="no-print fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-xl bg-[#25272B] px-4 py-3 text-sm text-white shadow-[0_12px_32px_-8px_rgba(20,25,35,0.45)]" role="status" aria-live="polite">
+			<div v-if="toast" class="no-print fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-full bg-[#25272B] py-2.5 pl-3 pr-5 text-sm text-white shadow-[0_12px_32px_-8px_rgba(27,27,31,0.5)]" role="status" aria-live="polite">
 				<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" :class="toast.cleared ? 'bg-white/15' : 'bg-[#C8102E]'"><component :is="toast.cleared ? RotateCcw : Pin" :size="12" /></span>
 				<span class="min-w-0">{{ toast.text }}</span>
 			</div>
@@ -287,7 +466,7 @@
 <script setup>
 import { createResource } from "frappe-ui"
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue"
-import { AlignLeft, BarChart3, ChevronDown, ClipboardCheck, Download, HeartPulse, LayoutDashboard, PieChart, Pin, RotateCcw, Search, TrendingUp, Users } from "lucide-vue-next"
+import { AlignLeft, BarChart3, ChevronDown, CircleDot, ClipboardCheck, Download, HeartPulse, LayoutDashboard, PieChart, Pin, RotateCcw, Search, TrendingUp, Users } from "lucide-vue-next"
 import ProgrammeDataExport from "../components/ProgrammeDataExport.vue"
 
 const analysis = createResource({ url: "krcti_mhpss.api.oversight.programme_analysis" })
@@ -306,6 +485,7 @@ const distViews = [
 	{ v: "bars", label: "Bars", icon: AlignLeft },
 	{ v: "columns", label: "Columns", icon: BarChart3 },
 	{ v: "donut", label: "Donut", icon: PieChart },
+	{ v: "bubbles", label: "Bubbles", icon: CircleDot },
 ]
 
 const STORE_KEY = "krcti-analysis-chart-defaults"
@@ -368,6 +548,14 @@ const dim = (c, name) => (hot[c.key] && hot[c.key] !== name ? 0.25 : 1)
 // ---- Helpers ----
 const PALETTE = ["#C8102E", "#2F6F8F", "#C9A227", "#6B6A66", "#146C3A", "#7A3FB5", "#9A9CA3"]
 const OTHER = "#B9BBC1"
+// Soft fade used for bars and capsules ("h" = left→right, "v" = bottom→top)
+const grad = (color, dir = "h") => `linear-gradient(${dir === "v" ? "0deg" : "90deg"}, ${color}, ${color}AA)`
+const initials = (name) => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()
+const bubbleSize = (r) => Math.min(150, Math.round(58 + Math.sqrt(r.share) * 9))
+const bubbleStyle = (r, i) => {
+	const size = bubbleSize(r)
+	return { width: `${size}px`, height: `${size}px`, marginLeft: i ? "-10px" : "0", zIndex: 10 - i, background: `radial-gradient(circle at 30% 25%, ${r.color}66, ${r.color})`, color: "#fff" }
+}
 const YES_NO_DISTRIBUTIONS = new Set([
 	"disability_status", "refugee_status", "interest_in_support", "willingness_for_followup",
 	"needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present",
@@ -431,6 +619,7 @@ const clientGroupDefs = [
 	{ title: "C. Case management", color: "#C9A227", keys: ["assignment", "client-case_status", "client-referral_source"] },
 ]
 const OTHER_GROUP = { title: "D. Other", color: "#6B6A66" }
+const PIPE_COLORS = ["#C8102E", "#2F6F8F", "#C9A227", "#146C3A"]
 
 // ---- Data model ----
 const model = computed(() => {
@@ -470,9 +659,9 @@ const model = computed(() => {
 	// Overview
 	const overviewKpis = [
 		{ value: val(c.total), label: "Registered clients" },
-		{ value: val(c.assigned), label: "With a counsellor" },
-		{ value: val(b.verified_clients), label: "Verified baselines" },
-		{ value: val(s.clients_served), label: "Clients served" },
+		{ value: val(c.assigned), label: "With a counsellor", chip: `${pct(c.assigned, c.total)}%` },
+		{ value: val(b.verified_clients), label: "Verified baselines", chip: `${pct(b.verified_clients, c.total)}%` },
+		{ value: val(s.clients_served), label: "Clients served", chip: `${pct(s.clients_served, c.total)}%` },
 		{ value: val(s.completed_sessions), label: "Completed sessions" },
 	]
 	const steps = [
@@ -481,7 +670,7 @@ const model = computed(() => {
 		{ name: "Counsellor assigned", value: c.assigned || 0 },
 		{ name: "Received sessions", value: s.clients_served || 0 },
 	]
-	const pipeline = steps.map((st) => ({ ...st, pct: pct(st.value, steps[0].value) }))
+	const pipeline = steps.map((st, i) => ({ ...st, pct: pct(st.value, steps[0].value), color: PIPE_COLORS[i] }))
 	const coverage = [
 		{ name: "Counsellor assignment", pct: pct(c.assigned, c.total), detail: `${c.assigned ?? 0} of ${c.total ?? 0} clients have a counsellor` },
 		{ name: "Baseline coverage", pct: pct(b.verified_clients, c.total), detail: `${b.verified_clients ?? 0} verified, consented baselines` },
@@ -549,6 +738,13 @@ const visibleClientGroups = computed(() => {
 })
 const groupsFor = (s) => (s.key === "clients" ? visibleClientGroups.value : s.key === "overview" ? model.value?.overviewGroups || [] : [])
 
+// ---- Baseline ----
+const baselineGroups = [
+	{ key: "profile", title: "A. Profile", color: "#C8102E" },
+	{ key: "family", title: "B. Family background", color: "#2F6F8F" },
+	{ key: "wellbeing", title: "C. Wellbeing", color: "#C9A227" },
+	{ key: "support", title: "D. Support and coping", color: "#2F6F8F" },
+]
 const baselineCohort = ref("")
 const baselineInstitution = ref("")
 const baselinePriorityOnly = ref(false)
@@ -559,7 +755,7 @@ const baselineOptions = computed(() => ({
 	cohorts: [...new Set(baselineScholars.value.map((row) => String(row.cohort || "").trim()).filter(Boolean))].sort((a, b) => Number(a) - Number(b)),
 	institutions: [...new Set(baselineScholars.value.map((row) => row.institution).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
 }))
-const isPriorityScholar = (row) => ["Poor", "Very poor"].includes(row.wellbeing_self_rating) && ["Often", "Almost always"].includes(row.stress_frequency)
+const isPriorityScholar = (row) => row.priority_scholar === true
 const filteredBaselineScholars = computed(() => baselineScholars.value.filter((row) => {
 	const query = baselineSearch.value.trim().toLowerCase()
 	return (!baselineCohort.value || String(row.cohort) === baselineCohort.value)
@@ -603,7 +799,6 @@ const baselineCharts = computed(() => {
 		return count === 0 ? "0" : count <= 2 ? "1–2" : count <= 5 ? "3–5" : "6+"
 	}
 	const ageChart = { title: "Age band", rows: Object.entries(rows.reduce((acc, row) => { const band = ageBand(row); if (band) acc[band] = (acc[band] || 0) + 1; return acc }, {})).sort(([a], [b]) => ["18–20", "21–24", "25–29", "30+"].indexOf(a) - ["18–20", "21–24", "25–29", "30+"].indexOf(b)).map(([name, count]) => ({ name, count, pct: total ? Math.round(count * 100 / total) : 0 })) }
-	const indicator = (title, field) => chart(title, field, { map: (v) => yes(v) ? "Yes" : "No" })
 	return {
 		profile: [chart("Cohort", "cohort"), ageChart, chart("Gender", "gender"), chart("Institution", "institution"), chart("Programme", "course_programme"), chart("Level of study", "year_of_study")],
 		family: [{ title: "Vulnerability indicators (% Yes)", rows: [
@@ -643,21 +838,52 @@ const selectedScholarGroups = computed(() => {
 		{ title: "D. Support and coping", rows: [["Do you have someone you can rely on when facing challenges?", row.support_availability], ["How would you rate your ability to cope with stress?", row.coping_ability], ["When you feel stressed or upset, which best describes how you usually cope?", row.coping_behaviour], ["Would you be interested in receiving MHPSS support during the programme?", row.interest_in_support], ["What type of support would be most helpful to you?", row.preferred_support_type], ["Would you be willing to take part in voluntary follow-up during the programme?", row.willingness_for_followup], ["Is there anything else you would like the MHPSS team to know about your wellbeing or support needs?", row.additional_support_needs]].filter(([, v]) => v !== undefined && v !== null && v !== "").map(([label, v]) => ({ label, value: yesNo(value(v)) })) },
 	].filter((group) => group.rows.length)
 })
+
+// ---- Sessions ----
 const sessionsData = computed(() => analysis.data?.sessions || {})
 const done = computed(() => sessionsData.value.completed_sessions || 0)
 const monthRows = computed(() => Object.entries(sessionsData.value.by_month || {}).sort(([a], [b]) => a.localeCompare(b)).map(([key, count]) => ({ key, count, label: new Date(`${key}-01T00:00:00`).toLocaleDateString(undefined, { month: "short" }) })))
-const maxMonth = computed(() => Math.max(1, ...monthRows.value.map((row) => row.count)))
+
+// Smooth two-line chart: monthly (red) and cumulative (gold), each on its own scale
+const activeMonth = ref(null)
+const monthChart = computed(() => {
+	const rows = monthRows.value
+	if (!rows.length) return null
+	const W = 600, H = 200, padX = 16, padTop = 56, padBottom = 14
+	const maxM = Math.max(1, ...rows.map((r) => r.count))
+	let running = 0
+	const withCum = rows.map((r) => ({ ...r, cum: (running += r.count) }))
+	const maxC = Math.max(1, running)
+	const x = (i) => (rows.length === 1 ? W / 2 : padX + (i * (W - 2 * padX)) / (rows.length - 1))
+	const y = (v, max) => H - padBottom - (v / max) * (H - padTop - padBottom)
+	const pts = withCum.map((r, i) => {
+		const px = x(i), py = y(r.count, maxM), pc = y(r.cum, maxC)
+		return { ...r, x: px, y: py, yc: pc, xp: (px / W) * 100, yp: (py / H) * 100, ycp: (pc / H) * 100 }
+	})
+	const smooth = (list, key) => list.reduce((d, p, i, a) => i === 0 ? `M${p.x},${p[key]}` : `${d} C${(a[i - 1].x + p.x) / 2},${a[i - 1][key]} ${(a[i - 1].x + p.x) / 2},${p[key]} ${p.x},${p[key]}`, "")
+	const line = smooth(pts, "y")
+	const cumLine = smooth(pts, "yc")
+	const area = `${line} L${pts[pts.length - 1].x},${H} L${pts[0].x},${H} Z`
+	const peak = pts.reduce((best, p, i) => (p.count > pts[best].count ? i : best), 0)
+	return { pts, line, cumLine, area, peak }
+})
+const activeIdx = computed(() => {
+	const n = monthChart.value?.pts.length || 0
+	return activeMonth.value !== null && activeMonth.value < n ? activeMonth.value : monthChart.value?.peak ?? 0
+})
+
 const frequencyOrder = ["1 session", "2 sessions", "3 sessions", "4 sessions", "5+ sessions"]
 const frequencyRows = computed(() => frequencyOrder.map((label) => ({ label, count: sessionsData.value.scholar_frequency?.[label] || 0 })).filter((row) => row.count))
 const maxFrequency = computed(() => Math.max(1, ...frequencyRows.value.map((row) => row.count)))
-const sessionGenderRows = computed(() => Object.entries(sessionsData.value.by_gender || {}).map(([name, count], index) => ({ name, count, color: ["bg-[#C8102E]", "bg-[#2F6F8F]", "bg-[#C9A227]", "bg-[#146C3A]", "bg-[#7A3FB5]", "bg-[#6B6A66]"][index % 6] })).sort((a, b) => b.count - a.count))
+const GENDER_CLASSES = ["bg-[#C8102E]", "bg-[#2F6F8F]", "bg-[#C9A227]", "bg-[#146C3A]", "bg-[#7A3FB5]", "bg-[#6B6A66]"]
+const GENDER_HEX = ["#C8102E", "#2F6F8F", "#C9A227", "#146C3A", "#7A3FB5", "#6B6A66"]
+const sessionGenderRows = computed(() => Object.entries(sessionsData.value.by_gender || {}).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).map((row, index) => ({ ...row, color: GENDER_CLASSES[index % 6] })))
 const sessionGenderTotal = computed(() => sessionGenderRows.value.reduce((sum, row) => sum + row.count, 0))
 const sessionGenderPie = computed(() => {
-	const colors = ["#C8102E", "#2F6F8F", "#C9A227", "#146C3A", "#7A3FB5", "#6B6A66"]
 	let start = 0
 	const stops = sessionGenderRows.value.map((row, index) => {
 		const end = start + (row.count / sessionGenderTotal.value) * 100
-		const stop = `${colors[index % colors.length]} ${start}% ${end}%`
+		const stop = `${GENDER_HEX[index % 6]} ${start}% ${end}%`
 		start = end
 		return stop
 	})
@@ -665,7 +891,7 @@ const sessionGenderPie = computed(() => {
 })
 const sessionBarGroups = computed(() => {
 	const d = sessionsData.value
-	const rows = (counts) => Object.entries(counts || {}).map(([name, count]) => ({ name, count, color: "bg-[#C8102E]" })).sort((a, b) => b.count - a.count)
+	const rows = (counts) => Object.entries(counts || {}).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
 	const college = rows(d.by_institution)
 	return [
 		{ title: "Sessions per college", rows: college, total: Math.max(1, college.reduce((sum, row) => sum + row.count, 0)) },
@@ -712,54 +938,99 @@ onMounted(() => analysis.fetch())
 </script>
 
 <style scoped>
-.baseline-filter { display: block; width: 100%; height: 40px; border: 1px solid #d9dbe0; border-radius: 8px; background: #fff; padding: 0 10px; color: #33353a; font-size: 13px; font-weight: 400; outline: none; }
-.baseline-filter:focus { border-color: #c8102e; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.1); }
-.sec-label { margin: 20px 0 8px; color: #737780; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
-.btn:focus-visible, .seg:focus-visible, .view-btn:focus-visible { outline: 2px solid rgba(200, 16, 46, 0.45); outline-offset: 2px; }
-.btn-secondary { border-color: #d9dbe0; background: #fff; color: #33353a; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.04); }
-.btn-secondary:hover { border-color: #c8102e; color: #a10e24; }
-.count-pill { display: inline-flex; min-width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 999px; background: #fce8eb; padding: 0 6px; font-size: 11px; font-weight: 700; color: #a10e24; }
+/* ---- Cards (same 16/20 spacing rhythm as the rest of the app) ---- */
+.card-soft, .viz-card, .kpi { background: #fff; border: 1px solid #E4E6EA; border-radius: 28px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.04), 0 10px 28px -16px rgba(20, 25, 35, 0.16); }
+.viz-card { overflow: hidden; transition: box-shadow 0.2s, transform 0.2s; }
+.viz-card:hover { box-shadow: 0 1px 2px rgba(20, 25, 35, 0.05), 0 16px 36px -16px rgba(20, 25, 35, 0.25); }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
+.kpi { border-radius: 24px; padding: 16px 20px; }
+.kpi-value { display: block; font-size: 28px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: #25272B; font-variant-numeric: tabular-nums; }
+.kpi-label { display: block; margin-top: 8px; font-size: 12px; color: #737780; }
+.delta { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; background: #c9f4d9; padding: 3px 8px; font-size: 11px; font-weight: 600; color: #14793f; }
+.sec-label { margin: 24px 0 10px; color: #737780; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.chip { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; border-radius: 999px; background: #FCE8EB; padding: 5px 12px; font-size: 11px; font-weight: 600; color: #A10E24; }
+.chip-lg { background: #fff; color: #62656D; font-size: 12px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.06); }
 
-.seg { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; padding: 8px 16px; font-size: 13px; font-weight: 600; color: #62656d; white-space: nowrap; transition: background 0.15s, color 0.15s; }
-.seg:hover { color: #25272b; }
+/* ---- Buttons / nav ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.btn:focus-visible, .seg:focus-visible, .view-btn:focus-visible { outline: 2px solid rgba(200, 16, 46, 0.7); outline-offset: 2px; }
+.btn-secondary { background: #fff; color: #33353A; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.08); }
+.btn-secondary:hover { color: #A10E24; }
+.btn-primary { background: #c8102e; color: #fff; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.12); }
+.btn-primary:hover { background: #a10e24; }
+.count-pill { display: inline-flex; min-width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 999px; background: #FCE8EB; padding: 0 6px; font-size: 11px; font-weight: 700; color: #A10E24; }
+
+.seg-wrap { display: inline-flex; width: 100%; gap: 4px; border-radius: 999px; background: #fff; padding: 4px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.06), 0 8px 22px -14px rgba(20, 25, 35, 0.3); }
+@media (min-width: 640px) { .seg-wrap { width: auto; } }
+.seg { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 999px; padding: 8px 18px; font-size: 13px; font-weight: 600; color: #62656D; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.seg:hover { color: #25272B; }
 .seg-on { background: #fce8eb; color: #a10e24; }
+.search-pill { display: flex; height: 44px; width: 100%; align-items: center; gap: 10px; border-radius: 999px; background: #fff; padding: 0 16px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.06); transition: box-shadow 0.15s; }
+.search-pill:focus-within { box-shadow: 0 0 0 2px rgba(200, 16, 46, 0.45); }
+@media (min-width: 640px) { .search-pill { width: 288px; } }
+.baseline-filter { display: block; width: 100%; height: 44px; border: 0; border-radius: 999px; background: #F4F5F7; padding: 0 16px; color: #33353A; font-size: 14px; font-weight: 400; outline: none; }
+.baseline-filter:focus { box-shadow: 0 0 0 2px rgba(200, 16, 46, 0.5); }
 
-.viz-card { overflow: hidden; border: 1px solid #e4e6ea; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.03); transition: border-color 0.2s, box-shadow 0.2s; }
-.viz-card:hover { border-color: #d9dbe0; box-shadow: 0 4px 14px -6px rgba(20, 25, 35, 0.12); }
-.stat-card { transition: border-color 0.2s, box-shadow 0.2s; }
-.stat-card:hover { border-color: #d9dbe0; box-shadow: 0 4px 14px -6px rgba(20, 25, 35, 0.12); }
-.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ecedef; padding: 16px 20px; }
-.chip { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; border-radius: 999px; background: #f4f5f7; padding: 4px 10px; font-size: 11px; font-weight: 600; color: #62656d; }
+/* ---- Bars / tracks ---- */
+.track { height: 12px; flex: 1; overflow: hidden; border-radius: 999px; background: #ECEAE4; }
+.fill { height: 100%; border-radius: 999px; }
+.row-hover { transition: background 0.15s; }
+.row-hover:hover, .row-hover:focus-visible { background: #F4F5F7; outline: none; }
 
-.view-btn { position: relative; display: flex; height: 28px; width: 30px; align-items: center; justify-content: center; border-radius: 6px; color: #737780; transition: background 0.15s, color 0.15s; }
-.view-btn:hover { color: #25272b; }
-.view-btn-on { background: #fff; color: #a10e24; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.12); }
-.pin-dot { position: absolute; top: 3px; right: 3px; height: 6px; width: 6px; border-radius: 999px; background: #c8102e; box-shadow: 0 0 0 1.5px #f4f5f7; }
+/* ---- Chart type switcher ---- */
+.view-switch { display: inline-flex; flex-shrink: 0; user-select: none; border-radius: 999px; background: #F4F5F7; padding: 3px; }
+.view-btn { position: relative; display: flex; height: 28px; width: 30px; align-items: center; justify-content: center; border-radius: 999px; color: #737780; transition: background 0.15s, color 0.15s; }
+.view-btn:hover { color: #25272B; }
+.view-btn-on { background: #fff; color: #A10E24; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.15); }
+.pin-dot { position: absolute; top: 3px; right: 3px; height: 6px; width: 6px; border-radius: 999px; background: #C8102E; box-shadow: 0 0 0 1.5px #F4F5F7; }
 .view-btn-on .pin-dot { box-shadow: 0 0 0 1.5px #fff; }
 
 .legend-row { transition: background 0.15s; }
-.legend-row:hover { background: #f7f7f8; }
-.col-grid { background-image: linear-gradient(to top, #f0f1f3 1px, transparent 1px); background-size: 100% 25%; }
+.legend-row:hover { background: #F4F5F7; }
+.col-grid { background-image: linear-gradient(to top, #ECEDEF 1px, transparent 1px); background-size: 100% 25%; border-bottom: 1px solid #ECEDEF; }
 
-/* Animations */
+/* ---- Pipeline capsules ---- */
+.capsule { position: relative; display: flex; min-width: 0; flex: 1; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 22px; background: #F4F5F7 repeating-linear-gradient(135deg, transparent 0 5px, rgba(200, 16, 46, 0.10) 5px 6px); }
+.capsule-fill { position: relative; height: var(--h); border-radius: 22px; box-shadow: 0 -6px 16px -8px rgba(200, 16, 46, 0.6); animation: grow-y 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.capsule-badge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); border-radius: 999px; background: #fff; padding: 2px 9px; font-size: 12px; font-weight: 600; color: #25272B; box-shadow: 0 2px 6px rgba(37, 39, 43, 0.12); font-variant-numeric: tabular-nums; }
+
+/* ---- Coverage tiles ---- */
+.tile { border-radius: 20px; padding: 12px 16px; }
+.tile-purple { background: linear-gradient(135deg, #FCE8EB, #FFFFFF); }
+.tile-yellow { background: linear-gradient(135deg, #F6EBC3, #FBF6E6); }
+
+/* ---- Bubbles ---- */
+.bubble { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 999px; box-shadow: 0 10px 22px -12px rgba(20, 25, 35, 0.5); transition: transform 0.2s; animation: pop-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bubble:hover { transform: scale(1.06); }
+
+/* ---- Line chart ---- */
+.chart-dot { position: absolute; height: 12px; width: 12px; transform: translate(-50%, -50%); border-radius: 999px; border: 3px solid; background: #fff; box-shadow: 0 2px 6px rgba(37, 39, 43, 0.15); }
+.tip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: #25272B; padding: 5px 11px; font-size: 12px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+.tip i { display: inline-block; height: 6px; width: 6px; border-radius: 999px; }
+
+/* ---- Counsellor value pill ---- */
+.value-pill { display: flex; min-width: 52px; flex-direction: column; align-items: center; border-radius: 14px; background: #FCE8EB; padding: 6px 10px; font-size: 16px; font-weight: 600; line-height: 18px; color: #A10E24; font-variant-numeric: tabular-nums; }
+.value-pill small { font-size: 10px; font-weight: 500; color: #858891; }
+
+/* ---- Animations ---- */
 .view-swap { animation: fade-in 0.25s ease both; }
 .bar-fill { width: var(--w); animation: grow-x 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .col-bar { height: var(--h); animation: grow-y 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .stack-seg { animation: fade-in 0.7s ease both; transition: filter 0.15s; }
-.stack-seg:hover { filter: brightness(1.1); }
+.stack-seg:hover { filter: brightness(1.05); }
 .donut-seg { transition: opacity 0.2s; animation: dash-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .plot-dot, .plot-range { animation: fade-in 0.8s ease both; }
 @keyframes grow-x { from { width: 0; } to { width: var(--w); } }
 @keyframes grow-y { from { height: 0; } to { height: var(--h); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
 @keyframes dash-in { from { stroke-dasharray: 0 100; } }
 
 .toast-enter-active, .toast-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, 8px); }
 
 @media (prefers-reduced-motion: reduce) {
-	.view-swap, .bar-fill, .col-bar, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
+	.view-swap, .bar-fill, .col-bar, .capsule-fill, .bubble, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
 	.toast-enter-active, .toast-leave-active { transition: none; }
 }
 
@@ -767,7 +1038,7 @@ onMounted(() => analysis.fetch())
 	.no-print { display: none !important; }
 	main { min-height: 0 !important; background: #fff !important; padding: 0 !important; }
 	.print-show { display: block !important; break-inside: avoid-page; margin-top: 24px; }
-	.viz-card { break-inside: avoid; box-shadow: none !important; }
-	.view-swap, .bar-fill, .col-bar, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
+	.viz-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #e4e6ea; }
+	.view-swap, .bar-fill, .col-bar, .capsule-fill, .bubble, .stack-seg, .donut-seg, .plot-dot, .plot-range { animation: none; }
 }
 </style>

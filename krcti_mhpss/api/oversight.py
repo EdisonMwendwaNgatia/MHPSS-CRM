@@ -822,17 +822,23 @@ def programme_analysis():
 
     appointments = frappe.get_all(
         "Appointment", filters={"status": "Completed"},
-        fields=["client_id", "counsellor_id", "date_time", "session_type", "mode_of_contact", "duration_minutes", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level", "followup_risk_concerns", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "notes", "risk_assessment", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness", "followup_additional_support", "counsellor_observations", "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action"],
+        fields=["client_id", "counsellor_id", "date_time", "creation", "session_type", "mode_of_contact", "duration_minutes", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level", "followup_risk_concerns", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "notes", "risk_assessment", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness", "followup_additional_support", "counsellor_observations", "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action"],
+        order_by="date_time desc, creation desc",
         limit=0,
     )
     if scope == "WoC":
         allowed_clients = {row.name for row in frappe.get_all("Client", filters={"programme_stream": ["in", WOC_STREAMS]}, fields=["name"], limit=0)}
         appointments = [row for row in appointments if row.client_id in allowed_clients]
+    latest_urgency_by_client = {}
+    for row in appointments:
+        if row.client_id:
+            latest_urgency_by_client.setdefault(row.client_id, row.urgency_level)
     completed_by_client = _analysis_distribution([
         {"client_id": row.client_id} for row in appointments if row.client_id
     ], "client_id")
     for profile in baseline_analysis["scholars"]:
         profile["sessions"] = completed_by_client.get(profile["name"], 0)
+        profile["priority_scholar"] = latest_urgency_by_client.get(profile["name"]) in ("High", "Immediate")
     session_fields = (
         "session_type", "mode_of_contact", "urgency_level", "needs_follow_up", "followup_new_issues_present",
         "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect",

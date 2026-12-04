@@ -223,12 +223,12 @@
 									</div>
 								</div>
 
-								<div v-else class="space-y-5 border-t border-[#ECEDEF] bg-[#FCFCFD] p-4 sm:p-5">
+					<div v-else class="space-y-5 border-t border-[#ECEDEF] bg-white p-4 sm:p-5">
 								<!-- Wellbeing rating and main concerns stay first; answer groups follow below. -->
 									<div v-if="wellbeingScore !== null" class="rounded-xl border border-[#E4E6EA] bg-white p-4 sm:p-5">
 										<div class="flex items-end justify-between gap-3">
 											<div>
-											<p class="text-[11px] font-semibold uppercase tracking-wide text-[#858891]">Wellbeing rating</p>
+												<p class="text-sm font-semibold text-[#555860]">Wellbeing rating</p>
 											<p class="mt-1 text-[28px] font-semibold leading-none text-[#25272B]">{{ wellbeingScore }}</p>
 											</div>
 											<p v-if="baselineSurvey.stress_frequency" class="text-right text-xs text-[#737780]">Recent stress<span class="mt-0.5 block text-sm font-semibold text-[#33353A]">{{ baselineSurvey.stress_frequency }}</span></p>
@@ -240,7 +240,7 @@
 
 									<!-- Main concerns chips -->
 									<div v-if="concernList.length || baselineSurvey.main_concerns_other" class="rounded-xl border border-[#E4E6EA] bg-white p-4 sm:p-5">
-										<p class="text-[11px] font-semibold uppercase tracking-wide text-[#858891]">Main concerns</p>
+										<p class="text-sm font-semibold text-[#555860]">Main concerns</p>
 										<div class="mt-3 flex flex-wrap gap-2">
 											<span v-for="item in concernList" :key="item" class="rounded-full bg-[#FCE8EB] px-3 py-1 text-xs font-semibold text-[#A10E24]">{{ item }}</span>
 											<span v-if="baselineSurvey.main_concerns_other" class="rounded-full bg-[#F4F5F7] px-3 py-1 text-xs font-semibold text-[#555860]">Other: {{ baselineSurvey.main_concerns_other }}</span>
@@ -249,14 +249,14 @@
 
 									<!-- Grouped answers -->
 									<section v-for="group in surveyGroups" :key="group.title" class="overflow-hidden rounded-xl border border-[#E4E6EA] bg-white">
-										<div class="flex items-center gap-2.5 border-b border-[#ECEDEF] px-4 py-3 sm:px-5">
+									<div class="flex items-center gap-2.5 border-b border-[#ECEDEF] bg-[#FCFCFD] px-4 py-3 sm:px-5">
 											<span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#F4F5F7] text-[#62656D]"><component :is="group.icon" :size="14" /></span>
 											<h3 class="text-sm font-semibold text-[#25272B]">{{ group.title }}</h3>
 										</div>
 										<dl class="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-											<div v-for="[label, value, wide] in group.rows" :key="label" class="rounded-lg border border-[#ECEDEF] bg-[#FAFAFB] p-4" :class="wide ? 'sm:col-span-2' : ''">
-												<dt class="text-[11px] font-semibold uppercase tracking-wide text-[#858891]">{{ label }}</dt>
-												<dd class="mt-1.5 whitespace-pre-line break-words text-sm font-medium text-[#2B2F36]">{{ value }}</dd>
+										<div v-for="[label, value, wide] in group.rows" :key="label" class="rounded-lg border border-[#ECEDEF] bg-white p-4" :class="wide ? 'sm:col-span-2' : ''">
+											<dt class="text-sm font-medium leading-5 text-[#62656D]">{{ label }}</dt>
+											<dd class="mt-2 whitespace-pre-line break-words text-sm font-semibold leading-6 text-[#25272B]">{{ value }}</dd>
 											</div>
 										</dl>
 									</section>
@@ -268,7 +268,7 @@
 									<summary class="cursor-pointer px-4 py-3 text-sm font-medium text-[#555860]">Cycle {{ cycle.cycle }} · {{ cycle.review_status || cycle.status }} · {{ dateTime(cycle.completed_on) }}</summary>
 									<dl class="grid gap-2 border-t border-[#ECEDEF] p-4 sm:grid-cols-2">
 										<div v-for="[label, value] in archivedBaselineRows(cycle)" :key="label" class="rounded-md bg-[#FAFAFB] p-3">
-											<dt class="text-[11px] font-semibold uppercase tracking-wide text-[#858891]">{{ label }}</dt><dd class="mt-1 whitespace-pre-line text-sm text-[#33353A]">{{ value || '—' }}</dd>
+											<dt class="text-sm font-medium leading-5 text-[#62656D]">{{ label }}</dt><dd class="mt-2 whitespace-pre-line text-sm font-semibold leading-6 text-[#25272B]">{{ value || '—' }}</dd>
 										</div>
 									</dl>
 									<p v-if="cycle.review_notes" class="border-t border-[#ECEDEF] px-4 py-3 text-xs text-[#A10E24]">Rejection note: {{ cycle.review_notes }}</p>
@@ -672,19 +672,20 @@ function toggleAll() {
 
 function entryDetails(entry) {
 	const items = [
-		{ label: "Mode of counselling", value: entry.mode_of_contact },
+		{ label: "Presenting issues", value: issueText(entry.presenting_issues) },
 		{ label: "Session details", value: entry.session_details, wide: true },
-		{ label: "Did the PSS session adequately address the identified concerns at this time?", value: entry.pss_adequately_addressed },
+		{ label: "Urgency level", value: entry.urgency_level },
+		{ label: "Interventions applied", value: entry.interventions_applied || entry.followup_takeaways, wide: true },
+		{ label: "Risk assessment", value: entry.risk_assessment, wide: true },
 		{ label: "Challenges experienced by the participant / scholar", value: entry.participant_challenges, wide: true },
 		{ label: "Challenges experienced by the counsellor", value: entry.counsellor_challenges, wide: true },
-		{ label: "Presenting issues", value: issueText(entry.presenting_issues) },
-		{ label: "Issue subclassifications", value: entry.issue_subclassifications, wide: true },
-		{ label: "Interventions applied", value: entry.interventions_applied, wide: true },
+		{ label: "Challenges or setbacks", value: entry.followup_challenges, wide: true },
 		{ label: "Referrals made", value: entry.referrals_made, wide: true },
-		{ label: "Urgency level", value: entry.urgency_level },
-		{ label: "Risk assessment", value: entry.risk_assessment, wide: true },
 		{ label: "Follow-up needed", value: entry.needs_follow_up },
 		{ label: "Follow-up plan", value: entry.follow_up_plan, wide: true },
+		{ label: "Mode of counselling", value: entry.mode_of_contact },
+		{ label: "Issue subclassifications", value: entry.issue_subclassifications, wide: true },
+		{ label: "Did the PSS session adequately address the identified concerns at this time?", value: entry.pss_adequately_addressed },
 		{ label: "Client wellbeing", value: entry.followup_wellbeing_rating },
 		{ label: "Stress frequency", value: entry.followup_stress_frequency },
 		{ label: "New presenting issues?", value: entry.followup_new_presenting_issues },
@@ -694,7 +695,6 @@ function entryDetails(entry) {
 		{ label: "Evident changes", value: entry.followup_evident_changes, wide: true },
 		{ label: "Goals or issues discussed last time", value: entry.followup_goals_discussed, wide: true },
 		{ label: "Progress on previous goals", value: entry.progress_previous_goals, wide: true },
-		{ label: "Challenges or setbacks", value: entry.followup_challenges, wide: true },
 		{ label: "Coping skills or supports", value: entry.followup_coping_support, wide: true },
 		{ label: "Effectiveness of supports", value: entry.followup_support_effectiveness, wide: true },
 		{ label: "Additional support needed", value: entry.followup_additional_support, wide: true },
@@ -704,7 +704,6 @@ function entryDetails(entry) {
 		{ label: "Risk concerns", value: entry.followup_risk_concerns },
 		{ label: "Counsellor observations", value: entry.counsellor_observations, wide: true },
 		{ label: "Recommendations", value: entry.followup_recommendations, wide: true },
-		{ label: "Key takeaways or interventions", value: entry.followup_takeaways, wide: true },
 		{ label: "Focus for next session", value: entry.next_session_focus, wide: true },
 		{ label: "Follow-up action", value: entry.followup_action, wide: true },
 	]

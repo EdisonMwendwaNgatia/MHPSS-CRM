@@ -45,6 +45,18 @@ class Appointment(Document):
         before = self.get_doc_before_save()
         if before and before.client_id != self.client_id:
             frappe.throw(_("The client of an appointment cannot be changed."))
+        if self.session_type == "First Session":
+            completed_first_session = frappe.db.exists(
+                "Appointment",
+                {
+                    "client_id": self.client_id,
+                    "session_type": "First Session",
+                    "status": "Completed",
+                    "name": ["!=", self.name or ""],
+                },
+            )
+            if completed_first_session:
+                frappe.throw(_("A completed First Session already exists for this client. Book a Follow-Up instead."))
 
     def check_values(self):
         if self.mode_of_contact in PHYSICAL_MODES and not (self.location or "").strip():

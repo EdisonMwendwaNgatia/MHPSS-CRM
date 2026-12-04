@@ -20,6 +20,7 @@ declare module 'vue' {
     ClientProfile: typeof import('./src/pages/ClientProfile.vue')['default']
     Clients: typeof import('./src/pages/Clients.vue')['default']
     EmptyState: typeof import('./src/components/EmptyState.vue')['default']
+    ExportSelect: typeof import('./src/components/ExportSelect.vue')['default']
     FollowUps: typeof import('./src/pages/FollowUps.vue')['default']
     Home: typeof import('./src/pages/Home.vue')['default']
     LoadingBar: typeof import('./src/components/LoadingBar.vue')['default']

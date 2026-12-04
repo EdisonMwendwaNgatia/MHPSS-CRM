@@ -745,29 +745,34 @@ const facts = (item) => item.session_type === "Group Session"
 	? [["Group session details", item.session_details, true], ["PSS session addressed identified concerns?", item.pss_adequately_addressed]]
 	: item.session_type === "Follow-Up"
 	? [
-		["Mode of counseling", item.mode_of_contact],
-		["How the client has been feeling since the last session", item.session_details, true],
 		["Presenting issues", presentingText(item.presenting_issues)],
-		["Current wellbeing", item.followup_wellbeing_rating],
+		["How the client has been feeling since the last session", item.session_details, true],
+		["Urgency level", item.urgency_level],
+		["Key takeaways or interventions", item.followup_takeaways, true],
+		["Risk assessment", item.risk_assessment, true],
+		["Challenges or setbacks", item.followup_challenges, true],
+		["Referrals made", item.referrals_made],
+		["Follow-up needed", item.needs_follow_up],
+		["Follow-up plan", item.follow_up_plan, true],
 		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
+		["Mode of counseling", item.mode_of_contact],
+		["Current wellbeing", item.followup_wellbeing_rating],
 		["Recent stress frequency", item.followup_stress_frequency],
 		["Issue subclassifications", item.issue_subclassifications],
-		["Urgency level", item.urgency_level],
-		["Risk assessment", item.risk_assessment, true],
 	]
 	: [
 		["Presenting issues", presentingText(item.presenting_issues)],
-		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
+		["Session details", item.session_details, true],
+		["Urgency level", item.urgency_level],
+		["Interventions applied", item.interventions_applied],
+		["Risk assessment", item.risk_assessment],
 		["Challenges experienced by the participant / scholar", item.participant_challenges, true],
 		["Challenges experienced by the counsellor", item.counsellor_challenges, true],
-		["Issue subclassifications", item.issue_subclassifications],
-		["Interventions applied", item.interventions_applied],
 		["Referrals made", item.referrals_made],
-		["Urgency level", item.urgency_level],
-		["Risk assessment", item.risk_assessment],
-		["Session details", item.session_details, true],
 		["Follow-up needed", item.needs_follow_up],
 		["Follow-up plan", item.follow_up_plan, true],
+		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
+		["Issue subclassifications", item.issue_subclassifications],
 	]
 
 const followupGroups = (item) => [
