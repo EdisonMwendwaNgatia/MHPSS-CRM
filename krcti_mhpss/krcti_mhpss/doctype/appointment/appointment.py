@@ -125,6 +125,8 @@ class Appointment(Document):
             if self.session_type == "Group Session":
                 if not (self.session_details or "").strip():
                     frappe.throw(_("Complete the session details field before saving the group session."))
+                if self.pss_adequately_addressed not in ("Yes", "No"):
+                    frappe.throw(_("Choose Yes or No for whether the PSS session addressed the identified concerns."))
                 return
             required = (
                 ("session_details", "risk_assessment", "followup_takeaways")
@@ -138,6 +140,8 @@ class Appointment(Document):
                 frappe.throw(_("Complete these session record fields first: {0}.").format(", ".join(missing)))
             if self.urgency_level not in ("Low", "Moderate", "High", "Immediate"):
                 frappe.throw(_("Choose an urgency level before completing the session."))
+            if self.pss_adequately_addressed not in ("Yes", "No"):
+                frappe.throw(_("Choose Yes or No for whether the PSS session addressed the identified concerns."))
             if self.session_type == "First Session" and self.mode_of_contact not in ("Tele counselling Session", "Physical Session"):
                 frappe.throw(_("Choose Tele counselling Session or Physical Session as the mode of counselling."))
             if self.session_type == "Follow-Up":

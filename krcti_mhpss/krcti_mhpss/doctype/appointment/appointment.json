@@ -32,6 +32,7 @@
   "notes",
   "sec_record",
   "session_details",
+  "pss_adequately_addressed",
   "participant_challenges",
   "counsellor_challenges",
   "presenting_issues",
@@ -217,6 +218,12 @@
    "fieldname": "session_details",
    "fieldtype": "Small Text",
    "label": "Session details"
+  },
+  {
+   "fieldname": "pss_adequately_addressed",
+   "fieldtype": "Select",
+   "label": "Did the PSS session adequately address the identified concerns at this time?",
+   "options": "\nYes\nNo"
   },
   {
    "fieldname": "participant_challenges",

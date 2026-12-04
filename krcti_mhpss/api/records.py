@@ -32,7 +32,7 @@ APPOINTMENT_FIELDS = ("date_time", "duration_minutes", "session_type", "mode_of_
 APPOINTMENT_DETAIL = (
     "name", "client_id", "client_name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "end_time",
     "duration_minutes", "session_type", "mode_of_contact", "location", "notes", "status",
-    "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied",
+    "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied",
     "referrals_made", "urgency_level", "risk_assessment", "needs_follow_up", "follow_up_plan",
     "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues",
     "followup_evident_changes_present", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness",
@@ -65,6 +65,7 @@ SESSION_RECORD_REQUIRED = (
     "session_details", "presenting_issues", "interventions_applied", "risk_assessment", "follow_up_plan",
 )
 SESSION_URGENCY_LEVELS = ("Low", "Moderate", "High", "Immediate")
+SESSION_YN_FIELDS = {"pss_adequately_addressed": ("Yes", "No")}
 FOLLOWUP_SELECT_FIELDS = {
     "followup_mood_affect": ("Stable", "Improved", "Low", "Anxious", "Withdrawn", "Other"),
     "followup_engagement_level": ("Active", "Moderate", "Passive"),
@@ -300,7 +301,10 @@ def record_baseline(client=None, data=None):
     else:
         for key in BASELINE_SHORT:
             if key in data:
-                doc.set(key, _short(data[key], key.replace("_", " ")))
+                value = data[key]
+                if key == "coping_behaviour" and isinstance(value, list):
+                    value = ", ".join(str(item) for item in value)
+                doc.set(key, _short(value, key.replace("_", " ")))
         for key in BASELINE_LONG:
             if key in data:
                 doc.set(key, _long(data[key], key.replace("_", " ")))
@@ -376,7 +380,7 @@ def record_session(name=None, data=None):
         frappe.throw(_("Closed cases are read-only."))
     data = _data(data)
     if doc.session_type == "Group Session":
-        _only(data, ("session_details",))
+        _only(data, ("session_details", "pss_adequately_addressed"))
         if not doc.group_session_id:
             frappe.throw(_("This group session is missing its participant link. Contact support."))
         members = frappe.get_all(
@@ -402,17 +406,21 @@ def record_session(name=None, data=None):
         details = _long(data.get("session_details"), _("Session details"), max(1, 4000 - len(header)))
         if not details:
             frappe.throw(_("Complete the session details field before saving the group session."))
+        answer = data.get("pss_adequately_addressed")
+        if answer not in ("Yes", "No"):
+            frappe.throw(_("Choose Yes or No for whether the PSS session addressed the identified concerns."))
         shared_details = header + details
         for member in members:
             appointment = frappe.get_doc("Appointment", member.name)
             appointment.session_details = shared_details
+            appointment.pss_adequately_addressed = answer
             appointment.status = "Completed"
             appointment.overdue_notification_read = 0
             appointment.save()
             notify_programme_managers(appointment, "Session completed")
         return {"name": doc.name, "status": "Completed", "group_session_id": doc.group_session_id, "participants": len(members)}
     allowed = SESSION_RECORD_TEXT
-    _only(data, allowed + ("urgency_level", "mode_of_contact") + tuple(FOLLOWUP_SELECT_FIELDS) + tuple(FOLLOWUP_YN_FIELDS))
+    _only(data, allowed + ("urgency_level", "mode_of_contact") + tuple(FOLLOWUP_SELECT_FIELDS) + tuple(FOLLOWUP_YN_FIELDS) + tuple(SESSION_YN_FIELDS))
     required = (
         ("session_details", "risk_assessment", "followup_takeaways")
         if doc.session_type == "Follow-Up"
@@ -426,6 +434,8 @@ def record_session(name=None, data=None):
     urgency = data.get("urgency_level")
     if urgency not in SESSION_URGENCY_LEVELS:
         frappe.throw(_("Choose an urgency level."))
+    if data.get("pss_adequately_addressed") not in ("Yes", "No"):
+        frappe.throw(_("Choose Yes or No for whether the PSS session addressed the identified concerns."))
     if doc.session_type == "First Session" and data.get("mode_of_contact") not in ("Tele counselling Session", "Physical Session"):
         frappe.throw(_("Choose Tele counselling Session or Physical Session as the mode of counselling."))
     if doc.session_type == "Follow-Up":
@@ -463,6 +473,7 @@ def record_session(name=None, data=None):
             data["follow_up_plan"] = ""
     for key in SESSION_RECORD_TEXT:
         doc.set(key, _long(data.get(key), _(key.replace("_", " ")), 4000))
+    doc.pss_adequately_addressed = data["pss_adequately_addressed"]
     if doc.session_type in ("First Session", "Follow-Up"):
         doc.mode_of_contact = data["mode_of_contact"]
     if doc.session_type == "Follow-Up":

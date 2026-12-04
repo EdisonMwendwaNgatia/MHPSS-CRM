@@ -21,7 +21,7 @@ export const PHYSICAL_MODES = ["Physical Individual", "Physical Group", "School 
 export const STRESS = list(["", "Never", "Sometimes", "Always"])
 export const SUPPORT = list(["", "Yes", "No", "Partial", "Not sure"])
 export const COPING = list(["", "Bad", "Fair", "Good", "Very good", "Excellent"])
-export const COPING_BEHAVIOURS = list(["", "Bad", "Fair", "Good", "Very good", "Excellent"])
+export const COPING_BEHAVIOURS = ["Pray/spiritual practice", "Talk to friend or family", "Keep it to myself"].map((value) => ({ label: value, value }))
 export const SUPPORT_TYPES = list(["", "Individual counselling", "Group session", "Stress management", "Peer support", "Referral services", "Psychoeducation"])
 export const MARITAL = list(["", "Single", "Married", "Separated", "Divorced", "Widowed", "Other"])
 export const EXPOSURE = list(["", "Yes", "No", "Prefer not to say"])

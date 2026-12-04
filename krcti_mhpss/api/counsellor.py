@@ -23,7 +23,7 @@ APPOINTMENT_FIELDS = [
     "session_type", "mode_of_contact", "location", "duration_minutes", "status", "notes", "overdue_notification_read",
 ]
 SESSION_RECORD_FIELDS = [
-    *APPOINTMENT_FIELDS, "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues",
+    *APPOINTMENT_FIELDS, "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues",
     "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "risk_assessment",
     "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges",
     "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness",

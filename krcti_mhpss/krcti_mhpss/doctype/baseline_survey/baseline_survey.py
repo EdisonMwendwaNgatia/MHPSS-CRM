@@ -12,7 +12,7 @@ REQUIRED = {
     "support_availability": "Support availability",
     "coping_ability": "Coping ability",
     "preferred_support_type": "Preferred support type",
-    "coping_behaviour": "Coping behaviour rating",
+    "coping_behaviour": "Usual coping strategies",
     "marital_status": "Marital status",
     "conflict_exposure": "Conflict or disaster exposure",
     "prior_mhpss_participation": "Previous MHPSS participation",
@@ -97,7 +97,6 @@ class BaselineSurvey(Document):
             "stress_frequency": {"Never", "Sometimes", "Always"},
             "support_availability": {"Yes", "No", "Partial", "Not sure"},
             "coping_ability": {"Bad", "Fair", "Good", "Very good", "Excellent"},
-            "coping_behaviour": {"Bad", "Fair", "Good", "Very good", "Excellent"},
             "preferred_support_type": {"Individual counselling", "Group session", "Stress management", "Peer support", "Referral services", "Psychoeducation"},
             "marital_status": {"Single", "Married", "Separated", "Divorced", "Widowed", "Other"},
             "conflict_exposure": {"Yes", "No", "Prefer not to say"},
@@ -111,11 +110,14 @@ class BaselineSurvey(Document):
                 continue
             if self.get(field) not in allowed:
                 frappe.throw(_("Choose a valid option for {0}.").format(field.replace("_", " ")))
+        coping = [part.strip() for part in str(self.coping_behaviour or "").split(",") if part.strip()]
+        if not coping or any(item not in {"Pray/spiritual practice", "Talk to friend or family", "Keep it to myself"} for item in coping):
+            frappe.throw(_("Select one or more valid coping options."))
         if self.prior_mhpss_participation == "Yes" and not (self.prior_mhpss_experience or "").strip():
             frappe.throw(_("Describe your previous MHPSS session experience."))
         if self.prior_mhpss_participation != "Yes":
             self.prior_mhpss_experience = ""
-        for field in ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour_other", "exposure_details", "prior_mhpss_experience"):
+        for field in ("declined_reason", "main_concerns", "main_concerns_other", "coping_behaviour", "coping_behaviour_other", "exposure_details", "prior_mhpss_experience"):
             if len(str(self.get(field) or "")) > 2000:
                 frappe.throw(_("{0} cannot exceed 2000 characters.").format(field.replace("_", " ")))
         concerns = [part.strip() for part in str(self.main_concerns or "").split(",") if part.strip()]

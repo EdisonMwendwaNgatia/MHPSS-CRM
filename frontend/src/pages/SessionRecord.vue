@@ -180,6 +180,7 @@
 							<div v-if="currentSection.key === 'groupdetails'" class="max-w-2xl">
 								<label class="lbl" for="f-group-session-details">Session details <span class="req" aria-hidden="true">*</span></label>
 								<textarea id="f-group-session-details" v-model="form.session_details" class="field" rows="8" placeholder="Record the shared topics, support provided, and outcomes for this group session." />
+								<fieldset class="mt-5 border-0 p-0"><legend class="lbl">Did the PSS session adequately address the identified concerns at this time? <span class="req" aria-hidden="true">*</span></legend><div class="grid gap-2 sm:grid-cols-2"><label v-for="answer in yesNoOptions" :key="answer" class="opt" :class="form.pss_adequately_addressed === answer ? 'opt-on' : ''"><input type="radio" name="pss_adequately_addressed_group" class="h-[18px] w-[18px] accent-[#C8102E]" :checked="form.pss_adequately_addressed === answer" @change="form.pss_adequately_addressed = answer" />{{ answer }}</label></div></fieldset>
 								<p class="mt-2 text-xs text-[#5B616B]">This shared record will appear in the case history of every participant.</p>
 							</div>
 							<!-- Case history -->
@@ -313,6 +314,7 @@
 									</div>
 								</fieldset>
 								<div><label class="lbl" for="f-risk_assessment">Risk assessment<span class="req" aria-hidden="true"> *</span></label><textarea id="f-risk_assessment" v-model="form.risk_assessment" class="field" rows="5" /></div>
+								<fieldset class="m-0 border-0 p-0"><legend class="lbl">Did the PSS session adequately address the identified concerns at this time? <span class="req" aria-hidden="true">*</span></legend><div class="grid gap-2 sm:grid-cols-2"><label v-for="answer in yesNoOptions" :key="answer" class="opt" :class="form.pss_adequately_addressed === answer ? 'opt-on' : ''"><input type="radio" name="pss_adequately_addressed" class="h-[18px] w-[18px] accent-[#C8102E]" :checked="form.pss_adequately_addressed === answer" @change="form.pss_adequately_addressed = answer" />{{ answer }}</label></div></fieldset>
 							</div>
 
 							<!-- Follow-up plan -->
@@ -463,7 +465,7 @@ function presentingText(value) {
 const initials = (fullName) => (fullName || "Client").split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 const modeDropdownOpen = ref(false)
 const recordFields = [
-	"mode_of_contact", "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made",
+	"mode_of_contact", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made",
 	"urgency_level", "risk_assessment", "needs_follow_up", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed",
 	"followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_evident_changes", "followup_coping_support",
 	"followup_support_effectiveness", "followup_additional_support", "followup_mood_affect", "followup_mood_other", "followup_wellbeing_rating", "followup_stress_frequency",
@@ -471,7 +473,7 @@ const recordFields = [
 	"followup_takeaways", "next_session_focus", "followup_action",
 ]
 const form = reactive({
-	mode_of_contact: "", session_details: "", participant_challenges: "", counsellor_challenges: "", presenting_issues: "", issue_subclassifications: "", interventions_applied: "", needs_follow_up: "",
+	mode_of_contact: "", session_details: "", pss_adequately_addressed: "", participant_challenges: "", counsellor_challenges: "", presenting_issues: "", issue_subclassifications: "", interventions_applied: "", needs_follow_up: "",
 	referrals_made: "", urgency_level: "", risk_assessment: "", follow_up_plan: "",
 	progress_previous_goals: "", followup_goals_discussed: "", followup_challenges: "", followup_new_issues_present: "",
 	followup_new_issues: "", followup_new_presenting_issues: "", followup_evident_changes_present: "", followup_evident_changes: "", followup_coping_support: "", followup_support_effectiveness: "",
@@ -559,7 +561,7 @@ const saver = createResource({
 	onSuccess() { router.replace({ name: "SessionRecords" }) },
 })
 function save() {
-	const data = isGroupSession.value ? { session_details: form.session_details } : Object.fromEntries(recordFields.map((field) => [field, form[field]]))
+	const data = isGroupSession.value ? { session_details: form.session_details, pss_adequately_addressed: form.pss_adequately_addressed } : Object.fromEntries(recordFields.map((field) => [field, form[field]]))
 	saver.submit({ name: name.value, data })
 }
 function onAudioUploaded(file) {
@@ -624,7 +626,7 @@ const REQUIRED = {
 	mood: ["session_details", "followup_wellbeing_rating", "followup_stress_frequency"],
 	presenting: ["session_details"],
 	interventions: ["interventions_applied"],
-	urgency: ["urgency_level", "risk_assessment"],
+	urgency: ["urgency_level", "risk_assessment", "pss_adequately_addressed"],
 	plan: ["needs_follow_up"],
 	nextsteps: ["needs_follow_up", "followup_takeaways"],
 	observation: ["followup_mood_affect", "followup_engagement_level", "followup_risk_concerns"],
@@ -672,7 +674,7 @@ watch(step, (value) => {
 })
 
 const sectionComplete = (section) => {
-	if (section.key === "groupdetails") return Boolean(form.session_details.trim())
+	if (section.key === "groupdetails") return Boolean(form.session_details.trim() && form.pss_adequately_addressed)
 	if (section.key === "concerns") {
 		return [
 			form.followup_new_issues_present,
@@ -740,13 +742,14 @@ const latestName = computed(() => {
 })
 
 const facts = (item) => item.session_type === "Group Session"
-	? [["Group session details", item.session_details, true]]
+	? [["Group session details", item.session_details, true], ["PSS session addressed identified concerns?", item.pss_adequately_addressed]]
 	: item.session_type === "Follow-Up"
 	? [
 		["Mode of counseling", item.mode_of_contact],
 		["How the client has been feeling since the last session", item.session_details, true],
 		["Presenting issues", presentingText(item.presenting_issues)],
 		["Current wellbeing", item.followup_wellbeing_rating],
+		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
 		["Recent stress frequency", item.followup_stress_frequency],
 		["Issue subclassifications", item.issue_subclassifications],
 		["Urgency level", item.urgency_level],
@@ -754,6 +757,7 @@ const facts = (item) => item.session_type === "Group Session"
 	]
 	: [
 		["Presenting issues", presentingText(item.presenting_issues)],
+		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
 		["Challenges experienced by the participant / scholar", item.participant_challenges, true],
 		["Challenges experienced by the counsellor", item.counsellor_challenges, true],
 		["Issue subclassifications", item.issue_subclassifications],

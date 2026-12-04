@@ -230,9 +230,8 @@
   },
   {
    "fieldname": "coping_behaviour",
-   "fieldtype": "Select",
-   "label": "Coping behaviour rating",
-   "options": "\nBad\nFair\nGood\nVery good\nExcellent"
+   "fieldtype": "Small Text",
+   "label": "When you feel stressed or upset, which best describes how you usually cope?"
   },
   {
    "fieldname": "coping_behaviour_other",

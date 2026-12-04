@@ -31,7 +31,7 @@ REQUIRED_FIELDS = {
     "support_availability": "Support availability",
     "coping_ability": "Coping ability",
     "preferred_support_type": "Preferred support type",
-    "coping_behaviour": "Coping behaviour rating",
+    "coping_behaviour": "Usual coping strategies",
     "marital_status": "Marital status",
     "conflict_exposure": "Conflict or disaster exposure",
     "prior_mhpss_participation": "Previous MHPSS participation",
@@ -41,7 +41,6 @@ SELECTS = {
     "stress_frequency": {"Never", "Sometimes", "Always"},
     "support_availability": {"Yes", "No", "Partial", "Not sure"},
     "coping_ability": {"Bad", "Fair", "Good", "Very good", "Excellent"},
-    "coping_behaviour": {"Bad", "Fair", "Good", "Very good", "Excellent"},
     "preferred_support_type": {"Individual counselling", "Group session", "Stress management", "Peer support", "Referral services", "Psychoeducation"},
     "marital_status": {"Single", "Married", "Separated", "Divorced", "Widowed", "Other"},
     "has_children": {"Yes", "No"},
@@ -150,6 +149,13 @@ def _validate_answers(data):
         if value not in options:
             frappe.throw(_("Choose a valid option for {0}.").format(key.replace("_", " ")))
         cleaned[key] = value
+    coping = data.get("coping_behaviour") or []
+    if isinstance(coping, str):
+        coping = [part.strip() for part in coping.split(",") if part.strip()]
+    valid_coping = {"Pray/spiritual practice", "Talk to friend or family", "Keep it to myself"}
+    if not isinstance(coping, list) or not coping or any(item not in valid_coping for item in coping) or len(set(coping)) != len(coping):
+        frappe.throw(_("Select one or more valid coping options."))
+    cleaned["coping_behaviour"] = ", ".join(coping)
     if cleaned.get("has_children") == "Yes":
         try:
             number_of_children = int(data.get("number_of_children"))
@@ -375,22 +381,6 @@ def programme_update_client_email(client=None, email=None):
             _audit("Baseline link invalidated after email change", owner.name, survey.name, f"cycle={survey.cycle}")
     _audit("Client email updated", owner.name, details=f"previous={previous or 'empty'}; current={email or 'empty'}")
     return {"email": email}
-
-
-@frappe.whitelist(methods=["POST"])
-def programme_update_client_year_of_study(client=None, year_of_study=None):
-    require_roles(KRCTI_PM, WOC_PM)
-    owner = _get_client(client)
-    raw_year = str(year_of_study or "").strip()
-    if not re.fullmatch(r"[1-9][0-9]?", raw_year):
-        frappe.throw(_("Enter a whole-number year of study from 1 to 99."))
-    year = int(raw_year)
-    previous = owner.year_of_study
-    owner.year_of_study = year
-    owner.save(ignore_permissions=True)
-    if previous != year:
-        _audit("Client year of study updated", owner.name, details=f"previous={previous or 'empty'}; current={year}")
-    return {"year_of_study": year}
 
 
 @frappe.whitelist(methods=["POST"])

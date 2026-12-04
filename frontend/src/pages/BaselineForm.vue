@@ -241,7 +241,12 @@
 									<p v-if="fieldErrors.prior_mhpss_experience" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.prior_mhpss_experience }}</p>
 									<FormControl label="How would you rate your ability to cope with stress?" type="select" :options="COPING" v-model="form.coping_ability" />
 									<p v-if="fieldErrors.coping_ability" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.coping_ability }}</p>
-									<FormControl label="When you feel stressed or upset, which best describes how you usually cope?" type="select" :options="COPING_BEHAVIOURS" v-model="form.coping_behaviour" @update:model-value="formError = ''" />
+										<fieldset class="space-y-2 border-0 p-0">
+											<legend class="mb-2 text-sm font-semibold text-[#2B2F36]">When you feel stressed or upset, which best describes how you usually cope? <span class="text-[#A10E24]">*</span></legend>
+											<label v-for="option in COPING_BEHAVIOURS" :key="option.value" class="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition" :class="selectedCopingBehaviours.includes(option.value) ? 'border-[#C8102E] bg-[#FFF8F9]' : 'border-[#D5D8DE] bg-white hover:border-[#C8102E]'">
+												<input v-model="selectedCopingBehaviours" type="checkbox" :value="option.value" class="h-[18px] w-[18px] accent-[#C8102E]" @change="formError = ''" />{{ option.label }}
+											</label>
+										</fieldset>
 									<p v-if="fieldErrors.coping_behaviour" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.coping_behaviour }}</p>
 									<FormControl label="What are your main goals, dreams, or plans for your future?" type="textarea" v-model="form.future_goals" />
 								</div>
@@ -361,10 +366,11 @@ const FAMILY_STATUS = [{ label: "Choose family status", value: "" }, { label: "B
 const form = reactive({
 	consent: "", wellbeing_self_rating: "", dependants: "", interest_in_support: false, willingness_for_followup: false,
 	declined_reason: "", stress_frequency: "", main_concerns: "", main_concerns_other: "", support_availability: "", coping_ability: "",
-	coping_behaviour: "", coping_behaviour_other: "", preferred_support_type: "", marital_status: "", conflict_exposure: "", exposure_details: "", prior_mhpss_participation: "", prior_mhpss_experience: "",
+									coping_behaviour: "", coping_behaviour_other: "", preferred_support_type: "", marital_status: "", conflict_exposure: "", exposure_details: "", prior_mhpss_participation: "", prior_mhpss_experience: "",
 	has_children: "", number_of_children: "", children_ages: "", family_status: "", family_abandonment_neglect: "", domestic_abuse_victim: "", future_goals: "", additional_support_needs: "",
 })
 const selectedMainConcerns = ref([])
+const selectedCopingBehaviours = ref([])
 
 const profile = createResource({ url: "krcti_mhpss.api.counsellor.client_profile" })
 const programmeContext = createResource({
@@ -444,18 +450,19 @@ function submit() {
 	for (const key of Object.keys(fieldErrors)) delete fieldErrors[key]
 	if (!form.consent) { formError.value = "Record the client’s consent before submitting."; return }
 	if (form.consent === "Consented") {
-		const required = ["wellbeing_self_rating", "stress_frequency", "support_availability", "coping_ability", "preferred_support_type", "coping_behaviour", "marital_status", "conflict_exposure", "prior_mhpss_participation"]
+		const required = ["wellbeing_self_rating", "stress_frequency", "support_availability", "coping_ability", "preferred_support_type", "marital_status", "conflict_exposure", "prior_mhpss_participation"]
 		const missing = required.filter((key) => form[key] === "" || form[key] === null || form[key] === undefined)
 		for (const key of missing) fieldErrors[key] = "This answer is required."
 		if (form.prior_mhpss_participation === "Yes" && !form.prior_mhpss_experience.trim()) fieldErrors.prior_mhpss_experience = "Describe your previous MHPSS session experience."
 		if (!selectedMainConcerns.value.length) fieldErrors.main_concerns = "Select at least one concern."
+		if (!selectedCopingBehaviours.value.length) fieldErrors.coping_behaviour = "Select at least one coping option."
 		if (form.has_children === "Yes") {
 			if (!Number.isInteger(Number(form.number_of_children)) || Number(form.number_of_children) < 1 || Number(form.number_of_children) > 50) fieldErrors.number_of_children = "Enter a whole number from 1 to 50."
 			else childAges.value.forEach((age, index) => {
 				if (age === "" || age === null || age === undefined || !Number.isInteger(Number(age)) || Number(age) < 0) fieldErrors[`child_age_${index + 1}`] = "Enter a whole number of 0 or more."
 			})
 		}
-		if (missing.length || fieldErrors.main_concerns || fieldErrors.prior_mhpss_experience || fieldErrors.number_of_children || Object.keys(fieldErrors).some((key) => key.startsWith("child_age_"))) {
+		if (missing.length || fieldErrors.main_concerns || fieldErrors.coping_behaviour || fieldErrors.prior_mhpss_experience || fieldErrors.number_of_children || Object.keys(fieldErrors).some((key) => key.startsWith("child_age_"))) {
 			formError.value = "Complete the highlighted answers before submitting."
 			step.value = sectionForField(missing[0] || (fieldErrors.prior_mhpss_experience ? "prior_mhpss_experience" : fieldErrors.number_of_children || Object.keys(fieldErrors).some((key) => key.startsWith("child_age_")) ? "has_children" : "main_concerns"))
 			return
@@ -488,14 +495,15 @@ function confirmSubmit() {
 	if (form.consent === "Declined") {
 		data.declined_reason = form.declined_reason
 	} else {
-		for (const key of ["stress_frequency", "main_concerns_other", "support_availability", "coping_ability", "coping_behaviour", "preferred_support_type", "marital_status", "conflict_exposure", "exposure_details", "has_children", "family_status", "family_abandonment_neglect", "domestic_abuse_victim", "future_goals", "additional_support_needs", "prior_mhpss_participation", "prior_mhpss_experience"]) {
+		for (const key of ["stress_frequency", "main_concerns_other", "support_availability", "coping_ability", "preferred_support_type", "marital_status", "conflict_exposure", "exposure_details", "has_children", "family_status", "family_abandonment_neglect", "domestic_abuse_victim", "future_goals", "additional_support_needs", "prior_mhpss_participation", "prior_mhpss_experience"]) {
 			data[key] = form[key]
 		}
 		if (form.has_children === "Yes") {
 			data.number_of_children = Number(form.number_of_children)
 			data.children_ages = childAges.value.map(Number).join(", ")
 		}
-		data.main_concerns = selectedMainConcerns.value.join(", ")
+	data.main_concerns = selectedMainConcerns.value.join(", ")
+	data.coping_behaviour = selectedCopingBehaviours.value
 		data.wellbeing_self_rating = form.wellbeing_self_rating
 		data.dependants = form.dependants === "" ? 0 : Number(form.dependants)
 		data.interest_in_support = form.interest_in_support ? 1 : 0
