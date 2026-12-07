@@ -267,49 +267,44 @@
 									</div>
 								</article>
 
-								<article class="viz-card md:col-span-2 xl:col-span-3">
-  <header class="card-head">
-    <div>
-      <h3 class="text-sm font-semibold">Counsellors and cases</h3>
-      <p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p>
-    </div>
-    <span v-if="counsellorRows.length" class="chip">
-      {{ counsellorRows.length }} counsellors · {{ avgCasesPerCounsellor }} avg cases
-    </span>
-  </header>
 
-  <ul class="max-h-96 overflow-y-auto px-3 pb-4">
-    <li
-      v-for="(row, i) in counsellorRows"
-      :key="row.counsellor"
-      class="row-hover px-3 py-3"
-      :class="[
-        i === 0 ? 'bg-gradient-to-r from-[#FCE8EB] to-white rounded-2xl' : '',
-        i !== counsellorRows.length - 1 ? 'border-b border-[#ECEAE4]' : ''
-      ]"
-    >
-      <div class="flex items-center gap-3">
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-medium text-[#33353A]" :title="row.counsellor">
-            {{ row.counsellor }}
-          </p>
-        </div>
-        <div class="flex shrink-0 gap-2 text-center">
-          <div class="min-w-[48px] rounded-xl bg-[#FCE8EB] px-2.5 py-1.5 text-[#A10E24]">
-            <strong class="block text-sm leading-4 tabular-nums">{{ row.clients }}</strong>
-            <small class="text-[10px] font-semibold uppercase tracking-wide">cases</small>
-          </div>
-          <div class="min-w-[48px] rounded-xl bg-[#FFF4D9] px-2.5 py-1.5 text-[#A87814]">
-            <strong class="block text-sm leading-4 tabular-nums">{{ row.sessions }}</strong>
-            <small class="text-[10px] font-semibold uppercase tracking-wide">sessions</small>
-          </div>
-        </div>
-      </div>
-    </li>
-    <li v-if="!counsellorRows.length" class="py-6 text-center text-sm text-[#858891]">
-      No counsellor sessions recorded.
-    </li>
-  </ul>
+
+								<article class="viz-card md:col-span-2 xl:col-span-3">
+	<header class="card-head">
+		<div>
+			<h3 class="text-sm font-semibold">Counsellors and cases</h3>
+			<p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p>
+		</div>
+		<span v-if="counsellorRows.length" class="chip">
+			{{ counsellorRows.length }} counsellors · {{ avgCasesPerCounsellor }} avg cases
+		</span>
+	</header>
+
+	<div class="px-5 pb-5">
+		<div class="max-h-96 overflow-auto rounded-lg border border-[#E4E6EA]">
+			<table class="w-full table-fixed text-sm">
+				<thead>
+					<tr class="text-[11px] font-semibold uppercase tracking-wide text-[#555860]">
+						<th class="sticky top-0 w-1/2 border-b border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-left">Counsellor</th>
+						<th class="sticky top-0 w-1/4 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Cases</th>
+						<th class="sticky top-0 w-1/4 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Sessions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="row in counsellorRows" :key="row.counsellor" class="row-hover">
+						<td class="border-b border-[#ECEDEF] px-4 py-3 font-medium text-[#33353A]">
+							<span class="block truncate" :title="row.counsellor">{{ row.counsellor }}</span>
+						</td>
+						<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.clients }}</td>
+						<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.sessions }}</td>
+					</tr>
+					<tr v-if="!counsellorRows.length">
+						<td colspan="3" class="px-4 py-8 text-center text-sm text-[#858891]">No counsellor sessions recorded.</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
 </article>
 							</div>
 

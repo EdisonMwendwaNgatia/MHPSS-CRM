@@ -11,6 +11,6 @@ body {
    changing mobile sizing or requiring users to adjust browser settings. */
 @media (min-width: 768px) {
   #app {
-    zoom: 0.9;
+    zoom: 0.85;
   }
 }
