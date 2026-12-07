@@ -267,7 +267,7 @@
 									</div>
 								</article>
 
-								<article class="viz-card">
+								<article class="viz-card md:col-span-2 xl:col-span-3">
   <header class="card-head">
     <div>
       <h3 class="text-sm font-semibold">Counsellors and cases</h3>
