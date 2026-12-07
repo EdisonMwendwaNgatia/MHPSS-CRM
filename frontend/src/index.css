@@ -6,3 +6,11 @@
 body {
   font-family: var(--font-sans);
 }
+
+/* Match the roomier desktop layout users get at 90% browser zoom, without
+   changing mobile sizing or requiring users to adjust browser settings. */
+@media (min-width: 768px) {
+  #app {
+    zoom: 0.9;
+  }
+}
