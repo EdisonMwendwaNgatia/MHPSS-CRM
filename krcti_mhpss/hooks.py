@@ -332,3 +332,7 @@ scheduler_events = {
 website_route_rules = [
     {"from_route": "/frontend/<path:app_path>", "to_route": "frontend"},
 ]
+
+fixtures = [
+    {"dt": "Web Form", "filters": [["name", "in", ["counsellor-uat-feedback", "programme-manager-uat-feedback"]]]}
+]
