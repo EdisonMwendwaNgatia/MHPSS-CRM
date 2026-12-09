@@ -1,10 +1,32 @@
 import frappe
 
+from krcti_mhpss.api import baseline_workflow
 from krcti_mhpss.api import counsellor
 from krcti_mhpss.tests.base import BaseCase, survey_data
 
 
 class TestBaseline(BaseCase):
+    def test_programme_manager_submission_accepts_all_family_answers_and_requires_review(self):
+        client = self.client(self.kpm, "TEST-099")
+        frappe.set_user(self.kpm)
+        cycle = baseline_workflow.programme_baseline_start(client.name, consent="Consented")
+        answers = {
+            "consent": "Consented", "wellbeing_self_rating": "Good", "stress_frequency": "Sometimes",
+            "main_concerns": "Family issues", "support_availability": "Yes", "coping_ability": "Good",
+            "preferred_support_type": "Individual counselling", "coping_behaviour": ["Talk to friend or family"],
+            "marital_status": "Single", "conflict_exposure": "No", "prior_mhpss_participation": "No",
+            "has_children": "Yes", "number_of_children": 2, "children_ages": "3, 7",
+            "family_status": "Single parent", "family_abandonment_neglect": "No", "domestic_abuse_victim": "No",
+            "dependants": 2, "interest_in_support": 1, "willingness_for_followup": 1,
+        }
+        result = baseline_workflow.programme_baseline_submit(cycle["survey"], answers)
+        survey = frappe.get_doc("Baseline Survey", result["name"])
+        self.assertEqual(survey.review_status, "Awaiting Review")
+        self.assertEqual((survey.has_children, survey.number_of_children, survey.children_ages), ("Yes", 2, "3, 7"))
+        baseline_workflow.programme_baseline_review(client.name, survey.name, "verify")
+        survey.reload()
+        self.assertEqual(survey.review_status, "Verified")
+
     def test_a_full_survey_is_saved_and_stamped(self):
         client = self.client(self.ann, "TEST-100", full_name="Survey Person")
         frappe.set_user(self.ann)

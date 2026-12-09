@@ -23,7 +23,11 @@ LONG_FIELDS = (
 )
 NUMBER_FIELDS = ("dependants", "number_of_children")
 CHECK_FIELDS = ("interest_in_support", "willingness_for_followup")
-ALLOWED_FIELDS = {"consent", "children_ages", *SHORT_FIELDS, *LONG_FIELDS, *NUMBER_FIELDS, *CHECK_FIELDS}
+ALLOWED_FIELDS = {
+    "consent", "children_ages", "has_children", "family_status",
+    "family_abandonment_neglect", "domestic_abuse_victim",
+    *SHORT_FIELDS, *LONG_FIELDS, *NUMBER_FIELDS, *CHECK_FIELDS,
+}
 REQUIRED_FIELDS = {
     "wellbeing_self_rating": "Wellbeing rating",
     "stress_frequency": "Recent stress frequency",
@@ -46,9 +50,11 @@ SELECTS = {
     "has_children": {"Yes", "No"},
     "family_status": {"Both parents", "Single parent", "Orphan"},
     "family_abandonment_neglect": {"Yes", "No"},
-    "domestic_abuse_victim": {"Yes", "No"},
     "conflict_exposure": {"Yes", "No", "Prefer not to say"},
     "prior_mhpss_participation": {"Yes", "No"},
+    "family_status": {"Both parents", "Single parent", "Orphan"},
+    "family_abandonment_neglect": {"Yes", "No"},
+    "domestic_abuse_victim": {"Yes", "No"},
 }
 
 
@@ -170,6 +176,9 @@ def _validate_answers(data):
             frappe.throw(_("Enter a whole-number age for each child, including 0 for children under 1 year."))
         cleaned["number_of_children"] = number_of_children
         cleaned["children_ages"] = ", ".join(ages)
+    elif cleaned.get("has_children") == "No":
+        cleaned["number_of_children"] = 0
+        cleaned["children_ages"] = ""
     dependants = data.get("dependants") or 0
     try:
         dependants = int(dependants or 0)
