@@ -1,0 +1,261 @@
+{
+ "doctype": "DocType",
+ "name": "Counsellor UAT Feedback",
+ "module": "Krcti Mhpss",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "format:UAT-{#####}",
+ "title_field": "test_client_code",
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "field_order": [
+  "sec_tester",
+  "tester_name",
+  "test_date",
+  "test_client_code",
+  "browser_device",
+  "col1",
+  "signin_find_clients",
+  "client_details_clear",
+  "client_details_comments",
+  "sec_baseline",
+  "baseline_submitted",
+  "baseline_blocker",
+  "questions_clear",
+  "unclear_questions",
+  "missing_answers_clear",
+  "consent_declined_tested",
+  "awaiting_review_clear",
+  "review_status_seen",
+  "sec_sessions",
+  "session_recording",
+  "session_comments",
+  "access_issue",
+  "access_issue_details",
+  "sec_feedback",
+  "worked_well",
+  "difficult_missing",
+  "overall_rating",
+  "suggestions",
+  "issue_reference"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_tester",
+   "fieldtype": "Section Break",
+   "label": "Tester details"
+  },
+  {
+   "fieldname": "tester_name",
+   "fieldtype": "Data",
+   "label": "Tester name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "test_date",
+   "fieldtype": "Date",
+   "label": "Test date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "test_client_code",
+   "fieldtype": "Data",
+   "label": "Test client participant code",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "browser_device",
+   "fieldtype": "Data",
+   "label": "Browser or device used"
+  },
+  {
+   "fieldname": "col1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "signin_find_clients",
+   "fieldtype": "Select",
+   "label": "How easy was it to sign in and find assigned clients?",
+   "options": "Very easy\nEasy\nNeither easy nor difficult\nDifficult\nVery difficult"
+  },
+  {
+   "fieldname": "client_details_clear",
+   "fieldtype": "Select",
+   "label": "Were client details and case history clear and accurate?",
+   "options": "Yes\nPartly\nNo"
+  },
+  {
+   "fieldname": "client_details_comments",
+   "fieldtype": "Small Text",
+   "label": "Comments on client details",
+   "length": 2000
+  },
+  {
+   "fieldname": "sec_baseline",
+   "fieldtype": "Section Break",
+   "label": "Baseline survey"
+  },
+  {
+   "fieldname": "baseline_submitted",
+   "fieldtype": "Select",
+   "label": "Could you complete and submit a baseline survey?",
+   "options": "Yes\nPartly\nNo"
+  },
+  {
+   "fieldname": "baseline_blocker",
+   "fieldtype": "Small Text",
+   "label": "If not, where did you get stuck?",
+   "length": 2000
+  },
+  {
+   "fieldname": "questions_clear",
+   "fieldtype": "Select",
+   "label": "Were the questions and answer options clear?",
+   "options": "Yes\nPartly\nNo"
+  },
+  {
+   "fieldname": "unclear_questions",
+   "fieldtype": "Small Text",
+   "label": "Which questions or options were unclear?",
+   "length": 2000
+  },
+  {
+   "fieldname": "missing_answers_clear",
+   "fieldtype": "Select",
+   "label": "Did the form identify missing or invalid answers clearly?",
+   "options": "Yes\nPartly\nNo"
+  },
+  {
+   "fieldname": "consent_declined_tested",
+   "fieldtype": "Select",
+   "label": "Could you record declined consent?",
+   "options": "Yes\nNo\nNot tested"
+  },
+  {
+   "fieldname": "awaiting_review_clear",
+   "fieldtype": "Select",
+   "label": "After submission, was it clear that the baseline was awaiting Programme Manager review?",
+   "options": "Yes\nNo"
+  },
+  {
+   "fieldname": "review_status_seen",
+   "fieldtype": "Small Text",
+   "label": "What status did you see?",
+   "length": 2000
+  },
+  {
+   "fieldname": "sec_sessions",
+   "fieldtype": "Section Break",
+   "label": "Counselling session records"
+  },
+  {
+   "fieldname": "session_recording",
+   "fieldtype": "Select",
+   "label": "Could you record or update a counselling session?",
+   "options": "Yes\nPartly\nNo\nNot tested"
+  },
+  {
+   "fieldname": "session_comments",
+   "fieldtype": "Small Text",
+   "label": "Comments on session recording",
+   "length": 2000
+  },
+  {
+   "fieldname": "access_issue",
+   "fieldtype": "Select",
+   "label": "Did you see client information you should not have access to?",
+   "options": "Yes\nNo"
+  },
+  {
+   "fieldname": "access_issue_details",
+   "fieldtype": "Small Text",
+   "label": "Describe any access issue without client-sensitive information",
+   "length": 2000
+  },
+  {
+   "fieldname": "sec_feedback",
+   "fieldtype": "Section Break",
+   "label": "Overall feedback"
+  },
+  {
+   "fieldname": "worked_well",
+   "fieldtype": "Small Text",
+   "label": "What worked well?",
+   "length": 2000
+  },
+  {
+   "fieldname": "difficult_missing",
+   "fieldtype": "Small Text",
+   "label": "What was confusing, difficult, or missing?",
+   "length": 2000
+  },
+  {
+   "fieldname": "overall_rating",
+   "fieldtype": "Select",
+   "label": "Overall system rating",
+   "options": "Very good\nGood\nFair\nPoor\nVery poor",
+   "reqd": 1
+  },
+  {
+   "fieldname": "suggestions",
+   "fieldtype": "Small Text",
+   "label": "Other suggestions",
+   "length": 2000
+  },
+  {
+   "fieldname": "issue_reference",
+   "fieldtype": "Data",
+   "label": "Related issue or screenshot reference"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1,
+   "print": 1,
+   "email": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "MHPSS Counsellor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "if_owner": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "KRCTI System Administrator",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "KRCTI Programme Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "WoC Programme Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "permlevel": 0
+  }
+ ],
+ "search_fields": "tester_name,test_client_code"
+}

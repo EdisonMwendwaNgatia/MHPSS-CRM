@@ -1,0 +1,277 @@
+{
+ "doctype": "DocType",
+ "name": "Programme Manager UAT Feedback",
+ "module": "Krcti Mhpss",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "format:UAT-{#####}",
+ "title_field": "test_client_code",
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "field_order": [
+  "sec_tester",
+  "tester_name",
+  "manager_role",
+  "test_date",
+  "test_client_code",
+  "browser_device",
+  "sec_clients",
+  "find_clients",
+  "client_details_clear",
+  "client_details_comments",
+  "sec_review",
+  "find_counsellor_submission",
+  "status_seen",
+  "answers_easy_review",
+  "review_comments",
+  "verify_baseline",
+  "reject_baseline",
+  "sec_collection",
+  "fill_on_behalf",
+  "unsupported_fields",
+  "send_email_form",
+  "email_cycle_status_clear",
+  "assign_after_verify",
+  "prevent_assign_before_verify",
+  "scope_access_issue",
+  "scope_issue_details",
+  "sec_feedback",
+  "worked_well",
+  "difficult_missing",
+  "overall_rating",
+  "suggestions",
+  "issue_reference"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_tester",
+   "fieldtype": "Section Break",
+   "label": "Tester details"
+  },
+  {
+   "fieldname": "tester_name",
+   "fieldtype": "Data",
+   "label": "Tester name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "manager_role",
+   "fieldtype": "Select",
+   "label": "Programme Manager role",
+   "options": "KRCTI Programme Manager\nWoC Programme Manager",
+   "reqd": 1
+  },
+  {
+   "fieldname": "test_date",
+   "fieldtype": "Date",
+   "label": "Test date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "test_client_code",
+   "fieldtype": "Data",
+   "label": "Test client participant code",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "browser_device",
+   "fieldtype": "Data",
+   "label": "Browser or device used"
+  },
+  {
+   "fieldname": "sec_clients",
+   "fieldtype": "Section Break",
+   "label": "Programme clients"
+  },
+  {
+   "fieldname": "find_clients",
+   "fieldtype": "Select",
+   "label": "How easy was it to find clients in your programme?",
+   "options": "Very easy\nEasy\nNeither easy nor difficult\nDifficult\nVery difficult"
+  },
+  {
+   "fieldname": "client_details_clear",
+   "fieldtype": "Select",
+   "label": "Were client records and programme details clear and accurate?",
+   "options": "Yes\nPartly\nNo"
+  },
+  {
+   "fieldname": "client_details_comments",
+   "fieldtype": "Small Text",
+   "label": "Comments on client records",
+   "length": 2000
+  },
+  {
+   "fieldname": "sec_review",
+   "fieldtype": "Section Break",
+   "label": "Baseline review"
+  },
+  {
+   "fieldname": "find_counsellor_submission",
+   "fieldtype": "Select",
+   "label": "Could you find a counsellor-submitted baseline awaiting review?",
+   "options": "Yes\nNo"
+  },
+  {
+   "fieldname": "status_seen",
+   "fieldtype": "Data",
+   "label": "What status did the system show?"
+  },
+  {
+   "fieldname": "answers_easy_review",
+   "fieldtype": "Select",
+   "label": "Were submitted baseline answers easy to review?",
+   "options": "Yes\nPartly\nNo"
+  },
+  {
+   "fieldname": "review_comments",
+   "fieldtype": "Small Text",
+   "label": "Comments on reviewing baseline answers",
+   "length": 2000
+  },
+  {
+   "fieldname": "verify_baseline",
+   "fieldtype": "Select",
+   "label": "Could you verify and lock a baseline?",
+   "options": "Yes\nNo\nNot tested"
+  },
+  {
+   "fieldname": "reject_baseline",
+   "fieldtype": "Select",
+   "label": "Could you reject a baseline and enter a reason?",
+   "options": "Yes\nNo\nNot tested"
+  },
+  {
+   "fieldname": "sec_collection",
+   "fieldtype": "Section Break",
+   "label": "Baseline collection and assignment"
+  },
+  {
+   "fieldname": "fill_on_behalf",
+   "fieldtype": "Select",
+   "label": "Could you fill in a baseline on behalf of a client?",
+   "options": "Yes\nPartly\nNo\nNot tested"
+  },
+  {
+   "fieldname": "unsupported_fields",
+   "fieldtype": "Small Text",
+   "label": "Were any fields or answer options unsupported? Describe them.",
+   "length": 2000
+  },
+  {
+   "fieldname": "send_email_form",
+   "fieldtype": "Select",
+   "label": "Could you send a baseline form by email?",
+   "options": "Yes\nNo\nNot tested"
+  },
+  {
+   "fieldname": "email_cycle_status_clear",
+   "fieldtype": "Select",
+   "label": "Was the email cycle status clear?",
+   "options": "Yes\nPartly\nNo\nNot tested"
+  },
+  {
+   "fieldname": "assign_after_verify",
+   "fieldtype": "Select",
+   "label": "Could you assign a counsellor after baseline verification?",
+   "options": "Yes\nNo\nNot tested"
+  },
+  {
+   "fieldname": "prevent_assign_before_verify",
+   "fieldtype": "Select",
+   "label": "Did the system prevent assignment before verification?",
+   "options": "Yes\nNo\nNot tested"
+  },
+  {
+   "fieldname": "scope_access_issue",
+   "fieldtype": "Select",
+   "label": "Did you see client information outside your programme scope?",
+   "options": "Yes\nNo"
+  },
+  {
+   "fieldname": "scope_issue_details",
+   "fieldtype": "Small Text",
+   "label": "Describe any scope issue without client-sensitive information",
+   "length": 2000
+  },
+  {
+   "fieldname": "sec_feedback",
+   "fieldtype": "Section Break",
+   "label": "Overall feedback"
+  },
+  {
+   "fieldname": "worked_well",
+   "fieldtype": "Small Text",
+   "label": "What worked well?",
+   "length": 2000
+  },
+  {
+   "fieldname": "difficult_missing",
+   "fieldtype": "Small Text",
+   "label": "What was confusing, difficult, or missing?",
+   "length": 2000
+  },
+  {
+   "fieldname": "overall_rating",
+   "fieldtype": "Select",
+   "label": "Overall system rating",
+   "options": "Very good\nGood\nFair\nPoor\nVery poor",
+   "reqd": 1
+  },
+  {
+   "fieldname": "suggestions",
+   "fieldtype": "Small Text",
+   "label": "Other suggestions",
+   "length": 2000
+  },
+  {
+   "fieldname": "issue_reference",
+   "fieldtype": "Data",
+   "label": "Related issue or screenshot reference"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1,
+   "print": 1,
+   "email": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "KRCTI Programme Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "if_owner": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "WoC Programme Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "if_owner": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "KRCTI System Administrator",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "permlevel": 0
+  }
+ ],
+ "search_fields": "tester_name,test_client_code"
+}
