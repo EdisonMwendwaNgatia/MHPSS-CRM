@@ -400,7 +400,7 @@ function clearAll() {
 .af-count { display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 999px; background: #fce8eb; padding: 0 5px; font-size: 11px; font-weight: 700; color: #a10e24; }
 .af-hint { margin: -4px 0 10px; font-size: 12px; color: #858891; }
 
-.af-fields { display: grid; gap: 20px 24px; margin-top: 20px; border-top: 1px solid #ecedef; padding-top: 20px; grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.af-fields { display: grid; gap: 20px 24px; margin-top: 20px; padding-top: 20px; grid-template-columns: repeat(1, minmax(0, 1fr)); }
 @media (min-width: 768px) { .af-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .af-wide { grid-column: 1 / -1; } }
 @media (min-width: 1280px) { .af-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } .af-wide { grid-column: span 2; } }
 
