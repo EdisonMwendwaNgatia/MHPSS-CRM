@@ -15,58 +15,60 @@
 			<div class="af-inner" :inert="open ? null : ''" :aria-hidden="!open">
 				<section class="af-panel" :aria-label="`${schema.title} filters`" @keydown.esc.stop="onEscape">
 					<header class="af-head">
-						<div>
+						<div class="min-w-0">
 							<h2 class="af-title">Filter {{ schema.title.toLowerCase() }}</h2>
 							<p class="af-sub">{{ schema.hint }}</p>
 						</div>
-						<button type="button" class="af-collapse" @click="$emit('update:open', false)"><ChevronDown :size="14" class="rotate-180" /> Collapse</button>
+						<div class="flex shrink-0 items-center gap-2">
+							<span v-if="chips.length" class="af-token">{{ chips.length }} applied</span>
+							<button type="button" class="af-btn af-btn-sm" @click="$emit('update:open', false)"><ChevronDown :size="14" class="rotate-180" /> Collapse</button>
+						</div>
 					</header>
 
-					<!-- Date range -->
-					<div class="af-group">
-						<div class="af-label">{{ schema.dateLabel }}</div>
-						<p v-if="schema.dateHint" class="af-hint">{{ schema.dateHint }}</p>
-						<div class="af-presets">
-							<button v-for="p in presets" :key="p.key" type="button" class="af-opt" :class="{ 'af-opt-on': isPreset(p) }" :aria-pressed="isPreset(p)" @click="setPreset(p)">{{ p.label }}</button>
-						</div>
-						<div class="af-dates">
-							<label class="af-date"><span>From</span><input v-model="draft.date_from" type="date" :max="draft.date_to || undefined" /></label>
-							<label class="af-date"><span>To</span><input v-model="draft.date_to" type="date" :min="draft.date_from || undefined" /></label>
-						</div>
-					</div>
-
-					<!-- Fields -->
-					<p v-if="!hasOptions" class="af-hint">Loading filter options…</p>
-					<div v-else-if="fields.length" class="af-fields">
-						<div v-for="f in fields" :key="f.key" class="af-group" :class="{ 'af-wide': kindOf(f) === 'chips' && optionsOf(f).length > 4 }">
-							<div class="af-label">{{ f.label }}<span v-if="count(f.key)" class="af-count">{{ count(f.key) }}</span></div>
-
-							<!-- Short lists: toggle chips -->
-							<div v-if="kindOf(f) === 'chips'" class="af-presets">
-								<button v-for="o in optionsOf(f)" :key="o.value" type="button" class="af-opt" :class="{ 'af-opt-on': has(f.key, o.value) }" :aria-pressed="has(f.key, o.value)" @click="toggle(f.key, o.value)">
-									<Check v-if="has(f.key, o.value)" :size="12" />{{ o.label }}
-								</button>
-							</div>
-
-							<!-- Long lists: searchable multi-select -->
-							<div v-else>
-								<button type="button" class="af-select" :class="{ 'af-select-open': openField === f.key }" :aria-expanded="openField === f.key" @click="toggleField(f.key)">
-									<span class="truncate" :class="count(f.key) ? 'text-[#25272B]' : 'text-[#858891]'">{{ summary(f) }}</span>
-									<ChevronDown :size="14" class="shrink-0 transition" :class="openField === f.key ? 'rotate-180' : ''" />
-								</button>
-								<div v-if="openField === f.key" class="af-list">
-									<label class="af-search"><Search :size="14" /><input v-model="search[f.key]" type="text" :placeholder="`Search ${f.label.toLowerCase()}`" autocomplete="off" /></label>
-									<ul class="af-options" role="listbox" :aria-label="f.label" aria-multiselectable="true">
-										<li v-for="o in visibleOptions(f)" :key="o.value" role="option" :aria-selected="has(f.key, o.value)">
-											<button type="button" class="af-row" :class="{ 'af-row-on': has(f.key, o.value) }" @click="toggle(f.key, o.value)">
-												<span class="af-box"><Check v-if="has(f.key, o.value)" :size="11" /></span>
-												<span class="truncate">{{ o.label }}</span>
-											</button>
-										</li>
-										<li v-if="!visibleOptions(f).length" class="af-none">Nothing matches “{{ search[f.key] }}”</li>
-									</ul>
-									<div v-if="count(f.key)" class="af-list-foot"><button type="button" class="af-link" @click="draft[f.key] = []">Clear selection</button></div>
+					<div class="af-body">
+						<!-- Date range -->
+						<div class="af-group">
+							<div class="af-label">{{ schema.dateLabel }}</div>
+							<p v-if="schema.dateHint" class="af-hint">{{ schema.dateHint }}</p>
+							<div class="af-date-row">
+								<div class="af-seg" role="group" :aria-label="`${schema.dateLabel} presets`">
+									<button v-for="p in presets" :key="p.key" type="button" class="af-seg-btn" :class="{ 'af-seg-on': isPreset(p) }" :aria-pressed="isPreset(p)" @click="setPreset(p)">{{ p.label }}</button>
 								</div>
+								<div class="af-date">
+									<span>Custom range</span>
+									<DateRangePicker v-model:from="draft.date_from" v-model:to="draft.date_to" />
+								</div>
+							</div>
+						</div>
+
+						<!-- Fields -->
+						<p v-if="!hasOptions" class="af-hint mt-5">Loading filter options…</p>
+						<div v-else-if="fields.length" class="af-fields">
+							<div v-for="f in fields" :key="f.key" class="af-group" :class="{ 'af-wide': kindOf(f) === 'chips' && optionsOf(f).length > 4 }">
+								<div class="af-label">{{ f.label }}<span v-if="count(f.key)" class="af-count">{{ count(f.key) }}</span></div>
+
+								<!-- Short lists: toggle chips -->
+								<div v-if="kindOf(f) === 'chips'" class="af-opts">
+									<button v-for="o in optionsOf(f)" :key="o.value" type="button" class="af-opt" :class="{ 'af-opt-on': has(f.key, o.value) }" :aria-pressed="has(f.key, o.value)" @click="toggle(f.key, o.value)">
+										<Check v-if="has(f.key, o.value)" :size="13" />{{ o.label }}
+									</button>
+								</div>
+
+								<!-- Long lists: searchable multi-select -->
+								<button
+									v-else
+									:ref="(el) => setTrigger(f.key, el)"
+									type="button"
+									class="af-select"
+									:class="{ 'af-select-open': openField === f.key }"
+									aria-haspopup="listbox"
+									:aria-expanded="openField === f.key"
+									:aria-label="f.label"
+									@click="toggleField(f.key)"
+								>
+									<span class="truncate" :class="count(f.key) ? 'font-medium text-[#33353A]' : 'text-[#858891]'">{{ summary(f) }}</span>
+									<ChevronDown :size="16" class="shrink-0 text-[#737780] transition-transform" :class="openField === f.key ? 'rotate-180' : ''" />
+								</button>
 							</div>
 						</div>
 					</div>
@@ -82,12 +84,35 @@
 				</section>
 			</div>
 		</div>
+
+		<!-- Multi-select menu (teleported so the collapsing panel never clips it) -->
+		<Teleport to="body">
+			<div v-if="activeField" ref="menu" class="af-menu" :style="menuStyle" role="listbox" :aria-label="activeField.label" aria-multiselectable="true">
+				<div class="af-menu-search">
+					<span class="af-search"><Search :size="15" class="shrink-0 text-[#858891]" /><input ref="searchInput" v-model="search[activeField.key]" type="text" :placeholder="`Search ${activeField.label.toLowerCase()}`" autocomplete="off" /></span>
+				</div>
+				<ul class="af-options">
+					<li v-for="o in visibleOptions(activeField)" :key="o.value" role="option" :aria-selected="has(activeField.key, o.value)">
+						<button type="button" class="af-row" :class="{ 'af-row-on': has(activeField.key, o.value) }" @click="toggle(activeField.key, o.value)">
+							<span class="af-box"><Check v-if="has(activeField.key, o.value)" :size="11" /></span>
+							<span class="truncate">{{ o.label }}</span>
+						</button>
+					</li>
+					<li v-if="!visibleOptions(activeField).length" class="af-none">Nothing matches “{{ search[activeField.key] }}”</li>
+				</ul>
+				<div class="af-menu-foot">
+					<button type="button" class="af-link" :disabled="!count(activeField.key)" :class="{ 'af-link-off': !count(activeField.key) }" @click="draft[activeField.key] = []">Clear selection</button>
+					<button type="button" class="af-btn af-btn-sm" @click="openField = null">Done</button>
+				</div>
+			</div>
+		</Teleport>
 	</div>
 </template>
 
 <script setup>
 import { Check, ChevronDown, Search, X } from "lucide-vue-next"
-import { computed, reactive, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue"
+import DateRangePicker from "./DateRangePicker.vue"
 
 const props = defineProps({
 	tab: { type: String, default: "overview" },
@@ -100,7 +125,7 @@ const props = defineProps({
 const emit = defineEmits(["update:open", "apply", "clear"])
 
 // ---- What each tab can be filtered by -------------------------------------
-// kind: "chips" (toggle pills), "select" (searchable list). Omit it and short lists (6 or fewer) become chips.
+// kind: "chips" (toggle buttons), "select" (searchable list). Omit it and short lists (6 or fewer) become chips.
 const SCHEMA = {
 	overview: {
 		title: "Overview",
@@ -211,7 +236,6 @@ function toggle(key, value) {
 	else current.push(value)
 	draft[key] = current
 }
-function toggleField(key) { openField.value = openField.value === key ? null : key }
 function onEscape() { if (openField.value) openField.value = null; else emit("update:open", false) }
 
 const labelOf = (key, value) => (props.options?.[key] || []).find((o) => o.value === value)?.label || value
@@ -228,6 +252,59 @@ const visibleOptions = (f) => {
 	const q = (search[f.key] || "").trim().toLowerCase()
 	return optionsOf(f).filter((o) => !q || o.label.toLowerCase().includes(q))
 }
+
+// ---- Multi-select menu -----------------------------------------------------
+const triggers = {}
+const menu = ref(null)
+const searchInput = ref(null)
+const menuStyle = ref({})
+const activeField = computed(() => fields.value.find((f) => f.key === openField.value) || null)
+const setTrigger = (key, el) => { if (el) triggers[key] = el; else delete triggers[key] }
+
+function placeMenu() {
+	const el = triggers[openField.value]
+	if (!el) return
+	const rect = el.getBoundingClientRect()
+	const below = window.innerHeight - rect.bottom - 12
+	const above = rect.top - 12
+	const openUp = below < 300 && above > below
+	const style = { position: "fixed", left: `${rect.left}px`, width: `${Math.max(rect.width, 240)}px`, maxHeight: `${Math.max(200, Math.min(380, openUp ? above : below))}px`, zIndex: 110 }
+	if (openUp) style.bottom = `${window.innerHeight - rect.top + 6}px`
+	else style.top = `${rect.bottom + 6}px`
+	menuStyle.value = style
+}
+function toggleField(key) {
+	openField.value = openField.value === key ? null : key
+}
+function onMenuKey(event) {
+	if (event.key !== "Escape") return
+	event.preventDefault()
+	event.stopPropagation()
+	const key = openField.value
+	openField.value = null
+	nextTick(() => triggers[key]?.focus())
+}
+function onPointerDown(event) {
+	const trigger = triggers[openField.value]
+	if (trigger?.contains(event.target) || menu.value?.contains(event.target)) return
+	openField.value = null
+}
+function listen(on) {
+	const method = on ? "addEventListener" : "removeEventListener"
+	document[method]("mousedown", onPointerDown)
+	document[method]("keydown", onMenuKey, true)
+	window[method]("resize", placeMenu)
+	window[method]("scroll", placeMenu, true)
+}
+watch(openField, (key, previous) => {
+	if (key && !previous) listen(true)
+	if (!key && previous) listen(false)
+	if (key) {
+		placeMenu()
+		nextTick(() => { placeMenu(); searchInput.value?.focus() })
+	}
+})
+onBeforeUnmount(() => listen(false))
 
 // ---- Dates -----------------------------------------------------------------
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -290,70 +367,90 @@ function clearAll() {
 </script>
 
 <style scoped>
+/* Same building blocks as the rest of the app: 12px cards, 8px controls, flat fills, semibold labels */
 .af-has-content { margin-top: 16px; }
+
+/* ---- Applied chips ---- */
 .af-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .af-chips-title { margin-right: 2px; font-size: 12px; font-weight: 600; color: #737780; }
-.af-chip { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; border-radius: 999px; background: #FCE8EB; padding: 4px 6px 4px 12px; font-size: 12px; color: #A10E24; }
+.af-chip { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; border-radius: 999px; background: #fce8eb; padding: 4px 6px 4px 12px; font-size: 12px; color: #a10e24; }
 .af-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .af-chip-text b { font-weight: 600; }
-.af-chip-x { display: flex; height: 20px; width: 20px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; color: #A10E24; transition: background 0.15s; }
+.af-chip-x { display: flex; height: 20px; width: 20px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; color: #a10e24; transition: background 0.15s; }
 .af-chip-x:hover { background: rgba(200, 16, 46, 0.14); }
-.af-link { font-size: 12px; font-weight: 600; color: #A10E24; }
-.af-link:hover { text-decoration: underline; }
+.af-link { font-size: 12px; font-weight: 600; color: #a10e24; }
+.af-link:hover:not(:disabled) { text-decoration: underline; }
+.af-link-off { color: #b8bbc1; cursor: default; }
 
-/* Smooth expand/collapse without measuring heights */
+/* ---- Smooth expand / collapse without measuring heights ---- */
 .af-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1), margin-top 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .af-open { grid-template-rows: 1fr; margin-top: 12px; }
 .af-inner { min-height: 0; overflow: hidden; padding: 3px; margin: -3px; }
-.af-panel { border: 1px solid #E4E6EA; border-radius: 12px; background: #fff; padding: 20px; box-shadow: 0 8px 24px -14px rgba(20, 25, 35, 0.18); }
 
-.af-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.af-title { font-size: 15px; font-weight: 600; color: #25272B; }
+/* ---- Panel ---- */
+.af-panel { overflow: hidden; border: 1px solid #e4e6ea; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.03); }
+.af-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ecedef; padding: 16px 20px; }
+.af-title { font-size: 16px; font-weight: 600; line-height: 24px; color: #25272b; }
 .af-sub { margin-top: 2px; font-size: 12px; color: #858891; }
-.af-collapse { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; border-radius: 999px; background: #F4F5F7; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #555860; transition: color 0.15s; }
-.af-collapse:hover { color: #A10E24; }
+.af-token { border-radius: 999px; background: #f4f5f7; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #62656d; }
+.af-body { padding: 20px; }
 
-.af-fields { display: grid; gap: 20px 28px; margin-top: 20px; grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.af-group { min-width: 0; }
+.af-label { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: #555860; }
+.af-count { display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 999px; background: #fce8eb; padding: 0 5px; font-size: 11px; font-weight: 700; color: #a10e24; }
+.af-hint { margin: -4px 0 10px; font-size: 12px; color: #858891; }
+
+.af-fields { display: grid; gap: 20px 24px; margin-top: 20px; border-top: 1px solid #ecedef; padding-top: 20px; grid-template-columns: repeat(1, minmax(0, 1fr)); }
 @media (min-width: 768px) { .af-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .af-wide { grid-column: 1 / -1; } }
 @media (min-width: 1280px) { .af-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } .af-wide { grid-column: span 2; } }
-.af-group { min-width: 0; }
-.af-label { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #33353A; }
-.af-count { display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 999px; background: #FCE8EB; padding: 0 5px; font-size: 11px; font-weight: 700; color: #A10E24; }
-.af-hint { margin: -4px 0 8px; font-size: 12px; color: #858891; }
 
-.af-presets { display: flex; flex-wrap: wrap; gap: 8px; }
-.af-opt { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #E4E6EA; border-radius: 999px; background: #fff; padding: 6px 12px; font-size: 12px; font-weight: 500; color: #555860; transition: background 0.15s, border-color 0.15s, color 0.15s; }
-.af-opt:hover { border-color: #C9CCD2; color: #25272B; }
-.af-opt-on { border-color: rgba(200, 16, 46, 0.45); background: #FCE8EB; color: #A10E24; }
+/* ---- Date presets: grey track with a white selected button, like the other toggles ---- */
+.af-date-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+.af-seg { display: flex; flex-wrap: wrap; gap: 4px; border-radius: 12px; background: #f4f5f7; padding: 4px; }
+.af-seg-btn { height: 36px; border-radius: 8px; padding: 0 12px; font-size: 13px; font-weight: 600; color: #62656d; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.af-seg-btn:hover { color: #33353a; }
+.af-seg-on { background: #fff; color: #a10e24; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.08), 0 0 0 1px #e4e6ea; }
 
-.af-dates { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
-.af-date { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #737780; }
-.af-date input, .af-search input { min-height: 38px; border: 1px solid #E4E6EA; border-radius: 8px; background: #fff; padding: 6px 10px; font-size: 13px; color: #25272B; }
-.af-date input:focus, .af-search input:focus { border-color: #C8102E; outline: none; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.12); }
+.af-date { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #737780; }
 
-.af-select { display: flex; min-height: 38px; width: 100%; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #E4E6EA; border-radius: 8px; background: #fff; padding: 6px 12px; text-align: left; font-size: 13px; transition: border-color 0.15s; }
-.af-select:hover, .af-select-open { border-color: #C8102E; }
-.af-list { margin-top: 6px; overflow: hidden; border: 1px solid #E4E6EA; border-radius: 10px; background: #fff; }
-.af-search { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #ECEDEF; padding: 8px 10px; color: #858891; }
-.af-search input { min-height: 30px; flex: 1; border: 0; padding: 0; box-shadow: none !important; }
-.af-options { max-height: 208px; overflow-y: auto; padding: 4px; }
-.af-row { display: flex; width: 100%; align-items: center; gap: 10px; border-radius: 8px; padding: 7px 8px; text-align: left; font-size: 13px; color: #33353A; transition: background 0.12s; }
-.af-row:hover { background: #F4F5F7; }
-.af-row-on { background: #FDF3F5; }
-.af-box { display: flex; height: 16px; width: 16px; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid #C9CCD2; border-radius: 4px; background: #fff; color: #fff; }
-.af-row-on .af-box { border-color: #C8102E; background: #C8102E; }
-.af-none { padding: 14px; text-align: center; font-size: 12px; color: #858891; }
-.af-list-foot { border-top: 1px solid #ECEDEF; padding: 8px 12px; }
+/* ---- Toggle chips ---- */
+.af-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.af-opt { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; border: 1px solid #d9dbe0; border-radius: 8px; background: #fff; padding: 0 12px; font-size: 13px; font-weight: 500; color: #44474e; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.af-opt:hover { border-color: #bfc2c8; background: #f7f7f8; }
+.af-opt-on, .af-opt-on:hover { border-color: #c8102e; background: #fce8eb; font-weight: 600; color: #a10e24; }
 
-.af-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; border-top: 1px solid #ECEDEF; padding-top: 16px; }
-.af-btn { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #33353A; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.08), inset 0 0 0 1px #E4E6EA; transition: background 0.15s, color 0.15s; }
-.af-btn:hover { color: #A10E24; }
-.af-btn-primary { background: #C8102E; color: #fff; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.12); }
-.af-btn-primary:hover { background: #A10E24; color: #fff; }
-.af-dirty { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #737780; }
-.af-dirty i { height: 7px; width: 7px; border-radius: 999px; background: #C9A227; }
+/* ---- Multi-select trigger (matches the counsellor picker) ---- */
+.af-select { display: flex; width: 100%; height: 44px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #d9dbe0; border-radius: 8px; background: #fff; padding: 0 14px; text-align: left; font-size: 14px; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.03); transition: border-color 0.15s, box-shadow 0.15s; }
+.af-select:hover { border-color: #bfc2c8; }
+.af-select-open, .af-select:focus-visible { border-color: #c8102e; outline: none; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.1); }
 
-.af button:focus-visible, .af input:focus-visible { outline: 2px solid rgba(200, 16, 46, 0.7); outline-offset: 2px; }
+/* ---- Multi-select menu ---- */
+.af-menu { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4e6ea; border-radius: 12px; background: #fff; box-shadow: 0 12px 30px rgba(31, 35, 45, 0.14); }
+.af-menu-search { flex-shrink: 0; border-bottom: 1px solid #ecedef; padding: 8px; }
+.af-search { display: flex; height: 36px; align-items: center; gap: 8px; border-radius: 8px; background: #f4f5f7; padding: 0 12px; }
+.af-search input { min-width: 0; flex: 1; border: 0; background: transparent; padding: 0; font-size: 14px; color: #33353a; outline: none; box-shadow: none; }
+.af-search input::placeholder { color: #a0a2a8; }
+.af-options { min-height: 0; flex: 1; overflow-y: auto; padding: 6px; }
+.af-row { display: flex; width: 100%; align-items: center; gap: 10px; border-radius: 8px; padding: 9px 10px; text-align: left; font-size: 14px; color: #44474e; transition: background 0.12s; }
+.af-row:hover { background: #f7f7f8; }
+.af-row-on { background: #fce8eb; color: #a10e24; font-weight: 600; }
+.af-row-on:hover { background: #f9d9de; }
+.af-box { display: flex; height: 16px; width: 16px; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid #c9ccd2; border-radius: 4px; background: #fff; color: #fff; }
+.af-row-on .af-box { border-color: #c8102e; background: #c8102e; }
+.af-none { padding: 18px 12px; text-align: center; font-size: 13px; color: #858891; }
+.af-menu-foot { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #ecedef; background: #fcfcfd; padding: 8px 12px; }
+
+/* ---- Footer + buttons ---- */
+.af-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #ecedef; background: #fcfcfd; padding: 14px 20px; }
+.af-btn { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 6px; border: 1px solid #d9dbe0; border-radius: 10px; background: #fff; padding: 0 16px; font-size: 14px; font-weight: 600; color: #33353a; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.af-btn:hover { background: #f7f7f8; }
+.af-btn-sm { min-height: 36px; border-radius: 8px; padding: 0 12px; font-size: 13px; }
+.af-btn-primary { border-color: #c8102e; background: #c8102e; color: #fff; }
+.af-btn-primary:hover { border-color: #a10e24; background: #a10e24; }
+.af-dirty { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #737780; }
+.af-dirty i { height: 7px; width: 7px; border-radius: 999px; background: #c9a227; }
+
+.af button:focus-visible, .af-menu button:focus-visible { outline: 2px solid rgba(200, 16, 46, 0.45); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .af-wrap { transition: none; } }
 @media print {

@@ -21,6 +21,7 @@ declare module 'vue' {
     ClientLink: typeof import('./src/components/ClientLink.vue')['default']
     ClientProfile: typeof import('./src/pages/ClientProfile.vue')['default']
     Clients: typeof import('./src/pages/Clients.vue')['default']
+    DateRangePicker: typeof import('./src/components/DateRangePicker.vue')['default']
     EmptyState: typeof import('./src/components/EmptyState.vue')['default']
     ExportSelect: typeof import('./src/components/ExportSelect.vue')['default']
     FollowUps: typeof import('./src/pages/FollowUps.vue')['default']
