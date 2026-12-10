@@ -15,7 +15,7 @@
 			<div class="flex h-[60px] shrink-0 items-center justify-between border-b border-[#E4E6EA] px-4 md:h-[72px]" :class="collapsed ? 'md:justify-center md:px-2' : ''">
 				<div class="flex min-w-0 items-center gap-3">
 					<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#C8102E] text-sm font-bold tracking-wide text-white shadow-[0_4px_12px_rgba(200,16,46,0.3)]" :class="collapsed ? 'md:h-9 md:w-9 md:rounded-lg md:text-xs' : ''">KR</span>
-					<span v-if="!collapsed || open" class="min-w-0 leading-[18px]">
+					<span v-if="showLabels" class="min-w-0 leading-[18px]">
 						<span class="block truncate text-[15px] font-semibold text-[#25272B]">KRCTI MHPSS</span>
 						<span class="block truncate text-xs text-[#858891]">Case management</span>
 					</span>
@@ -28,25 +28,25 @@
 			<!-- Navigation -->
 			<nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
 				<div v-for="(group, gi) in groups" :key="group.title" :class="gi ? 'mt-6' : ''">
-					<p v-if="!collapsed || open" class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#92949A]">{{ group.title }}</p>
+					<p v-if="showLabels" class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#92949A]">{{ group.title }}</p>
 					<div v-else-if="gi" class="mx-3 mb-4 hidden h-px bg-[#E0E2E6] md:block" aria-hidden="true"></div>
 					<div class="space-y-1">
 						<div v-for="item in group.items" :key="item.name">
 							<router-link
 								:to="item.name === 'ProgrammeAnalysis' ? { name: item.name, query: { section: 'overview' } } : { name: item.name }"
-								:title="collapsed ? navLabel(item) : undefined"
-								:aria-label="collapsed ? navLabel(item) : undefined"
+								:title="!showLabels ? navLabel(item) : undefined"
+								:aria-label="!showLabels ? navLabel(item) : undefined"
 								:aria-current="isActive(item) ? 'page' : undefined"
 								:class="linkClass(isActive(item))"
 								@click="open = false"
 							>
 								<span v-if="isActive(item)" class="nav-indicator" aria-hidden="true"></span>
 								<span class="nav-ico"><component :is="item.icon" :size="18" :stroke-width="1.75" /></span>
-								<span v-if="!collapsed || open" class="truncate">{{ navLabel(item) }}</span>
+								<span v-if="showLabels" class="truncate">{{ navLabel(item) }}</span>
 							</router-link>
 
-							<!-- Analytics sub-sections: guide line runs through the parent icon's centre -->
-							<div v-if="item.name === 'ProgrammeAnalysis' && isActive(item) && (!collapsed || open)" class="ml-[22px] mt-1.5 space-y-0.5 border-l border-[#D9DBE0] pl-3">
+							<!-- Analytics sub-sections (expanded sidebar / mobile drawer) -->
+							<div v-if="item.name === 'ProgrammeAnalysis' && isActive(item) && showLabels" data-no-collapse class="ml-[22px] mt-1.5 space-y-0.5 border-l border-[#D9DBE0] pl-3">
 								<router-link
 									v-for="section in analyticsSections"
 									:key="section.key"
@@ -56,6 +56,20 @@
 									:aria-current="analyticsSection === section.key ? 'page' : undefined"
 									@click="open = false"
 								>{{ section.label }}</router-link>
+							</div>
+
+							<!-- Analytics sub-sections (collapsed desktop rail): compact chips -->
+							<div v-else-if="item.name === 'ProgrammeAnalysis' && isActive(item)" data-no-collapse class="mt-1.5 hidden flex-col items-center gap-1 md:flex">
+								<router-link
+									v-for="section in analyticsSections"
+									:key="section.key"
+									:to="{ name: 'ProgrammeAnalysis', query: { section: section.key } }"
+									:title="section.label"
+									:aria-label="section.label"
+									class="flex h-8 w-8 items-center justify-center rounded-lg text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E]/40"
+									:class="analyticsSection === section.key ? 'bg-white text-[#A10E24] shadow-[0_1px_2px_rgba(20,25,35,0.06)] ring-1 ring-[#E4E6EA]' : 'text-[#62656D] hover:bg-white/70 hover:text-[#25272B]'"
+									:aria-current="analyticsSection === section.key ? 'page' : undefined"
+								>{{ section.label.charAt(0) }}</router-link>
 							</div>
 						</div>
 					</div>
@@ -92,7 +106,7 @@
 					:title="collapsed ? 'Expand sidebar' : undefined"
 					:aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
 					:aria-expanded="!collapsed"
-					@click="toggleSidebar"
+					@click.stop="toggleSidebar"
 				>
 					<span class="nav-ico">
 						<PanelLeftOpen v-if="collapsed" :size="18" :stroke-width="1.75" />
@@ -462,15 +476,30 @@ const analyticsSections = [
 const analyticsSection = computed(() => analyticsSections.some((section) => section.key === route.query.section) ? route.query.section : "overview")
 const open = ref(false)
 const collapsed = ref(typeof localStorage !== "undefined" && localStorage.getItem("krcti-sidebar-collapsed") === "true")
+
+// Desktop collapse is independent of the mobile drawer. The drawer is always full width,
+// so labels are hidden only when we're on desktop AND the sidebar is collapsed.
+const isDesktop = ref(typeof window !== "undefined" && window.innerWidth >= 768)
+const showLabels = computed(() => !isDesktop.value || !collapsed.value)
+function syncViewport() {
+	isDesktop.value = window.innerWidth >= 768
+	if (isDesktop.value) open.value = false
+}
+
 function toggleSidebar() {
 	collapsed.value = !collapsed.value
 	if (typeof localStorage !== "undefined") localStorage.setItem("krcti-sidebar-collapsed", String(collapsed.value))
 }
 function handleSidebarBackgroundClick(event) {
-	if (window.innerWidth < 768 || event.target.closest("a, button, input, p, span, svg")) return
+	if (window.innerWidth < 768) return
+	if (event.target.closest("a, button, input, p, span, svg, [data-no-collapse]")) return
 	toggleSidebar()
 }
-onMounted(() => me.reload())
+onMounted(() => {
+	me.reload()
+	syncViewport()
+	window.addEventListener("resize", syncViewport)
+})
 watch(() => route.fullPath, () => {
 	open.value = false
 	mobileSearchOpen.value = false
@@ -790,6 +819,7 @@ onMounted(() => {
 onUnmounted(() => {
 	clearTimeout(searchTimer)
 	clearInterval(notificationTimer)
+	window.removeEventListener("resize", syncViewport)
 	document.removeEventListener("click", closeHeaderMenus)
 	document.removeEventListener("keydown", onKeydown)
 })

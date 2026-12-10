@@ -527,7 +527,7 @@ const history = computed(() => client.data?.case_history || [])
 const baselineCycles = computed(() => client.data?.baseline_surveys || [])
 const baselineSurvey = computed(() => client.data?.baseline_survey || null)
 const baselineVerified = computed(() => baselineSurvey.value?.review_status === "Verified")
-const baselineAwaitingReview = computed(() => baselineSurvey.value?.review_status === "Awaiting Review")
+const baselineAwaitingReview = computed(() => baselineSurvey.value?.status === "Completed" && ["Awaiting Review", "Pending Client"].includes(baselineSurvey.value?.review_status))
 const baselineWaitingClient = computed(() => baselineSurvey.value?.review_status === "Pending Client" && baselineSurvey.value?.status === "Pending")
 const baselineCanStart = computed(() => (!baselineSurvey.value && !client.data?.assigned_counsellor) || (baselineSurvey.value?.review_status === "Rejected" && !client.data?.assigned_counsellor))
 const baselineConsentValue = computed({
@@ -535,7 +535,7 @@ const baselineConsentValue = computed({
 	set: (value) => { baselineConsent.value = value },
 })
 
-const baselineStatusLabel = computed(() => baselineSurvey.value?.review_status === "Pending Client" ? "Awaiting client submission" : baselineSurvey.value?.review_status === "Awaiting Review" ? "Submitted · awaiting review" : baselineSurvey.value?.review_status === "Verified" ? "Verified and locked" : baselineSurvey.value?.review_status === "Rejected" ? "Rejected" : baselineSurvey.value?.status || "Not yet submitted")
+const baselineStatusLabel = computed(() => baselineAwaitingReview.value ? "Submitted · awaiting review" : baselineSurvey.value?.review_status === "Pending Client" ? "Awaiting client submission" : baselineSurvey.value?.review_status === "Awaiting Review" ? "Submitted · awaiting review" : baselineSurvey.value?.review_status === "Verified" ? "Verified and locked" : baselineSurvey.value?.review_status === "Rejected" ? "Rejected" : baselineSurvey.value?.status || "Not yet submitted")
 const baselineStatusTone = computed(() => ({ "Verified": "bg-[#DCF3E4] text-[#146C3A]", "Awaiting Review": "bg-[#FFF4E5] text-[#8A5200]", "Pending Client": "bg-[#E0EAFD] text-[#1B4DB1]", "Rejected": "bg-[#FBE0E4] text-[#A10E24]" })[baselineSurvey.value?.review_status] || "bg-[#E4E6EA] text-[#3A3F47]")
 const activeCounsellors = computed(() => (counsellors.data || []).filter((person) => person.enabled))
 

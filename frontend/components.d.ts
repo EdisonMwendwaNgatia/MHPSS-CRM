@@ -10,6 +10,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     ActionButton: typeof import('./src/components/ActionButton.vue')['default']
     ActivityTable: typeof import('./src/components/ActivityTable.vue')['default']
+    AnalysisFilters: typeof import('./src/components/AnalysisFilters.vue')['default']
     App: typeof import('./src/App.vue')['default']
     AppointmentForm: typeof import('./src/pages/AppointmentForm.vue')['default']
     Appointments: typeof import('./src/pages/Appointments.vue')['default']

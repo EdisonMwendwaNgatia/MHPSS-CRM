@@ -724,26 +724,160 @@ def _numeric_summary(rows, field):
     return {"n": n, "mean": round(sum(values) / n, 2), "median": round(median, 2), "min": values[0], "max": values[-1]}
 
 
+# ---------------------------------------------------------------------------
+# HOW TO APPLY
+# In oversight.py, DELETE the existing `programme_analysis` function (the block
+# that starts at `@frappe.whitelist() def programme_analysis():` and ends just
+# before `EXPORT_DATASETS = {`). Paste everything below in its place.
+# `_analysis_distribution` and `_numeric_summary` stay exactly as they are,
+# above this block. No new imports are needed.
+# ---------------------------------------------------------------------------
+
+ANALYSIS_TABS = ("overview", "clients", "baseline", "sessions")
+ANALYSIS_DATE_KEYS = ("date_from", "date_to")
+# Filters that map straight onto a Client column
+ANALYSIS_CLIENT_KEYS = (
+    "cohort", "gender", "institution", "programme_stream", "institution_county", "county_location",
+    "case_status", "disability_status", "refugee_status", "referral_source", "course_programme", "year_of_study",
+)
+# Whitelist of filters each tab accepts. Anything else is rejected.
+ANALYSIS_FILTER_KEYS = {
+    "overview": {*ANALYSIS_DATE_KEYS, "cohort", "institution", "gender", "programme_stream", "counsellor"},
+    "clients": {*ANALYSIS_DATE_KEYS, "cohort", "gender", "age_band", "institution", "institution_county", "county_location",
+                "case_status", "assignment", "counsellor", "disability_status", "refugee_status", "referral_source", "programme_stream"},
+    "baseline": {*ANALYSIS_DATE_KEYS, "cohort", "gender", "age_band", "institution", "course_programme", "year_of_study",
+                 "cycle", "wellbeing_self_rating", "stress_frequency", "counsellor"},
+    "sessions": {*ANALYSIS_DATE_KEYS, "counsellor", "mode", "session_type", "urgency_level", "needs_follow_up",
+                 "institution", "gender", "cohort"},
+}
+ANALYSIS_AGE_BANDS = ("Under 18", "18–24", "25–34", "35+")
+ANALYSIS_ORDERS = {
+    "wellbeing_self_rating": ["Excellent", "Very good", "Good", "Fair", "Poor", "Very poor", "Bad"],
+    "stress_frequency": ["Never", "Sometimes", "Often", "Almost always"],
+}
+ANALYSIS_MAX_VALUES = 50
+IN_PERSON_MODE = re.compile(r"physical|in person|face.to.face|school campaign", re.I)
+
+
+def _text(value):
+    return "" if value is None else str(value)
+
+
+def _age_band(age):
+    if age is None:
+        return None
+    return "Under 18" if age < 18 else "18–24" if age <= 24 else "25–34" if age <= 34 else "35+"
+
+
+def _session_mode(value):
+    return "In person" if IN_PERSON_MODE.search(_text(value)) else "Virtual"
+
+
+def _yes_no(value):
+    return "Yes" if _text(value).strip().lower() in ("1", "yes", "true") else "No"
+
+
+def _in_date_range(value, start, end):
+    if not start and not end:
+        return True
+    if not value:
+        return False
+    day = getdate(value)
+    return (not start or day >= start) and (not end or day <= end)
+
+
+def _analysis_filters(tab, raw, scope):
+    """Validate and normalise the filters for one tab. Unknown keys are rejected."""
+    selected = _export_json(raw, {})
+    if not isinstance(selected, dict):
+        frappe.throw(_("Analytics filters are invalid."))
+    unknown = set(selected) - ANALYSIS_FILTER_KEYS[tab]
+    if unknown:
+        frappe.throw(_("These filters are not available on this tab: {0}").format(", ".join(sorted(unknown))))
+    clean = {}
+    for key, value in selected.items():
+        if key in ANALYSIS_DATE_KEYS:
+            if value in (None, ""):
+                continue
+            try:
+                clean[key] = str(getdate(value))
+            except Exception:
+                frappe.throw(_("Enter a valid date."))
+            continue
+        values = value if isinstance(value, list) else [value]
+        if len(values) > ANALYSIS_MAX_VALUES:
+            frappe.throw(_("Choose up to {0} values per filter.").format(ANALYSIS_MAX_VALUES))
+        values = [" ".join(str(item).split())[:120] for item in values if item not in (None, "")]
+        values = list(dict.fromkeys(item for item in values if item))
+        if values:
+            clean[key] = values
+    if clean.get("date_from") and clean.get("date_to") and clean["date_from"] > clean["date_to"]:
+        frappe.throw(_("The start date must be on or before the end date."))
+    if scope == "WoC" and any(stream not in WOC_STREAMS for stream in clean.get("programme_stream", [])):
+        frappe.throw(_("Choose a programme stream available in your scope."), frappe.PermissionError)
+    return clean
+
+
 @frappe.whitelist()
-def programme_analysis():
-    """Return aggregate-only profile, verified baseline, and completed session analysis."""
+def programme_analysis(tab="overview", filters=None):
+    """Aggregate-only profile, verified baseline and completed-session analysis.
+
+    `tab` decides which filters apply (and what the date range means):
+      overview  activity period (sessions and baselines; clients are not date-filtered)
+      clients   registration date
+      baseline  baseline submission date
+      sessions  session date
+    Client-level filters restrict the client set first; baselines and sessions are then limited to those clients.
+    """
     require_roles(KRCTI_PM, WOC_PM, ADMIN_ROLE)
     scope = _scope()
+    tab = tab if tab in ANALYSIS_TABS else "overview"
+    applied = _analysis_filters(tab, filters, scope)
+    start = getdate(applied["date_from"]) if applied.get("date_from") else None
+    end = getdate(applied["date_to"]) if applied.get("date_to") else None
+
+    # ---- Clients: scope, then client-level filters --------------------------------
     clients = frappe.get_all(
         "Client", filters={"programme_stream": ["in", WOC_STREAMS]} if scope == "WoC" else {},
-        fields=["name", "full_name", "scholar_code", "age", "date_of_birth", "gender", "institution", "year_of_study", "study_program", "course_programme", "study_programme", "programme_stream", "cohort", "institution_county", "county_location", "case_status", "disability_status", "refugee_status", "referral_source", "assigned_counsellor"],
+        fields=["name", "full_name", "scholar_code", "age", "date_of_birth", "gender", "institution", "year_of_study", "study_program", "course_programme", "study_programme", "programme_stream", "cohort", "institution_county", "county_location", "case_status", "disability_status", "refugee_status", "referral_source", "assigned_counsellor", "creation"],
         limit=0,
     )
     for row in clients:
         if row.date_of_birth:
             row.age = calculate_age(row.date_of_birth)
+
+    client_level = False
+    for key in ANALYSIS_CLIENT_KEYS:
+        if applied.get(key):
+            client_level = True
+            wanted = set(applied[key])
+            clients = [row for row in clients if _text(row.get(key)) in wanted]
+    if applied.get("age_band"):
+        client_level = True
+        wanted = set(applied["age_band"])
+        clients = [row for row in clients if _age_band(row.age) in wanted]
+    if applied.get("assignment"):
+        client_level = True
+        wanted = set(applied["assignment"])
+        clients = [row for row in clients if ("Assigned" if row.get("assigned_counsellor") else "Unassigned") in wanted]
+    if tab != "sessions" and applied.get("counsellor"):
+        client_level = True
+        wanted = set(applied["counsellor"])
+        clients = [row for row in clients if row.get("assigned_counsellor") in wanted]
+    if tab == "clients" and (start or end):
+        client_level = True
+        clients = [row for row in clients if _in_date_range(row.creation, start, end)]
+
+    # Only restrict baselines and sessions to the client set when it can differ from "everyone".
+    restrict = scope == "WoC" or client_level
+    allowed_clients = {row.name for row in clients}
+
     total_clients = len(clients)
     client_analysis = {
         "total": total_clients,
         "age": _numeric_summary(clients, "age"),
         "age_bands": _analysis_distribution([
-            {"age_band": "Under 18" if (row.age or 0) < 18 else "18–24" if row.age <= 24 else "25–34" if row.age <= 34 else "35+"}
-            for row in clients if row.age is not None
+            {"age_band": _age_band(row.age)} for row in clients if row.age is not None
         ], "age_band"),
         "distributions": {field: _analysis_distribution(clients, field) for field in (
             "gender", "institution", "year_of_study", "study_program", "course_programme", "study_programme",
@@ -760,18 +894,28 @@ def programme_analysis():
         ],
     }
 
+    # ---- Baselines ---------------------------------------------------------------
     surveys = frappe.get_all(
         "Baseline Survey",
         fields=["client_id", "cycle", "creation", "consent", "status", "review_status", "wellbeing_self_rating", "stress_frequency", "main_concerns", "support_availability", "coping_ability", "coping_behaviour", "interest_in_support", "preferred_support_type", "willingness_for_followup", "marital_status", "dependants", "conflict_exposure"],
         order_by="cycle desc, creation desc", limit=0,
     )
-    if scope == "WoC":
-        allowed_clients = {row.name for row in frappe.get_all("Client", filters={"programme_stream": ["in", WOC_STREAMS]}, fields=["name"], limit=0)}
+    if restrict:
         surveys = [row for row in surveys if row.client_id in allowed_clients]
+    if tab in ("overview", "baseline") and (start or end):
+        surveys = [row for row in surveys if _in_date_range(row.creation, start, end)]
+    if tab == "baseline" and applied.get("cycle"):
+        wanted = set(applied["cycle"])
+        surveys = [row for row in surveys if _text(row.cycle) in wanted]
     latest_survey_by_client = {}
     for row in surveys:
         latest_survey_by_client.setdefault(row.client_id, row)
     latest_surveys = list(latest_survey_by_client.values())
+    if tab == "baseline":
+        for key in ("wellbeing_self_rating", "stress_frequency"):
+            if applied.get(key):
+                wanted = set(applied[key])
+                latest_surveys = [row for row in latest_surveys if _text(row.get(key)) in wanted]
     verified_surveys = [row for row in latest_surveys if row.consent == "Consented" and row.status == "Completed" and row.review_status == "Verified"]
     baseline_fields = (
         "wellbeing_self_rating", "stress_frequency", "main_concerns", "support_availability", "coping_ability",
@@ -820,15 +964,34 @@ def programme_analysis():
             median = values[mid] if n % 2 else (values[mid - 1] + values[mid]) / 2
             baseline_analysis["ordinal_scores"][field] = {"n": n, "mean": round(sum(values) / n, 2), "median": median, "scale": "1=lowest, 5=highest"}
 
+    # ---- Completed sessions ------------------------------------------------------
     appointments = frappe.get_all(
         "Appointment", filters={"status": "Completed"},
         fields=["client_id", "counsellor_id", "date_time", "creation", "session_type", "mode_of_contact", "duration_minutes", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level", "followup_risk_concerns", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "notes", "risk_assessment", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness", "followup_additional_support", "counsellor_observations", "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action"],
         order_by="date_time desc, creation desc",
         limit=0,
     )
-    if scope == "WoC":
-        allowed_clients = {row.name for row in frappe.get_all("Client", filters={"programme_stream": ["in", WOC_STREAMS]}, fields=["name"], limit=0)}
+    if restrict:
         appointments = [row for row in appointments if row.client_id in allowed_clients]
+    if tab in ("overview", "sessions") and (start or end):
+        appointments = [row for row in appointments if _in_date_range(row.date_time, start, end)]
+    if tab == "sessions":
+        if applied.get("counsellor"):
+            wanted = set(applied["counsellor"])
+            appointments = [row for row in appointments if row.counsellor_id in wanted]
+        if applied.get("mode"):
+            wanted = set(applied["mode"])
+            appointments = [row for row in appointments if row.mode_of_contact and _session_mode(row.mode_of_contact) in wanted]
+        if applied.get("session_type"):
+            wanted = set(applied["session_type"])
+            appointments = [row for row in appointments if _text(row.session_type) in wanted]
+        if applied.get("urgency_level"):
+            wanted = set(applied["urgency_level"])
+            appointments = [row for row in appointments if _text(row.urgency_level) in wanted]
+        if applied.get("needs_follow_up"):
+            wanted = set(applied["needs_follow_up"])
+            appointments = [row for row in appointments if _yes_no(row.needs_follow_up) in wanted]
+
     latest_urgency_by_client = {}
     for row in appointments:
         if row.client_id:
@@ -910,7 +1073,79 @@ def programme_analysis():
             "answers": answers,
             "percentages": {answer: round(count * 100 / denominator, 1) for answer, count in answers.items()} if denominator else {},
         }
-    return {"scope": scope, "clients": client_analysis, "baseline": baseline_analysis, "sessions": session_analysis}
+    return {
+        "scope": scope, "tab": tab, "filters": applied,
+        "clients": client_analysis, "baseline": baseline_analysis, "sessions": session_analysis,
+    }
+
+
+def _filter_options(values, labels=None, order=None):
+    """Distinct, sorted {value, label} pairs for a dropdown."""
+    unique = {_text(value).strip() for value in values if value not in (None, "")}
+    unique.discard("")
+
+    def sort_key(value):
+        if order and value in order:
+            return (0, order.index(value), "")
+        if value.isdigit():
+            return (1, int(value), "")
+        return (2, 0, value.casefold())
+
+    return [{"value": value, "label": (labels or {}).get(value, value)} for value in sorted(unique, key=sort_key)]
+
+
+@frappe.whitelist()
+def programme_analysis_filter_options():
+    """Dropdown values for the Analytics filters. Always computed from unfiltered, in-scope data."""
+    require_roles(KRCTI_PM, WOC_PM, ADMIN_ROLE)
+    scope = _scope()
+    clients = frappe.get_all(
+        "Client", filters={"programme_stream": ["in", WOC_STREAMS]} if scope == "WoC" else {},
+        fields=["name", "gender", "institution", "programme_stream", "institution_county", "county_location", "case_status",
+                "disability_status", "refugee_status", "referral_source", "course_programme", "year_of_study", "cohort", "assigned_counsellor"],
+        limit=0,
+    )
+    allowed = {row.name for row in clients}
+    in_scope = lambda row: scope != "WoC" or row.client_id in allowed  # noqa: E731
+
+    surveys = [row for row in frappe.get_all("Baseline Survey", fields=["client_id", "cycle", "wellbeing_self_rating", "stress_frequency"], limit=0) if in_scope(row)]
+    sessions = [row for row in frappe.get_all("Appointment", filters={"status": "Completed"}, fields=["client_id", "counsellor_id", "session_type", "urgency_level"], limit=0) if in_scope(row)]
+
+    counsellor_ids = {row.assigned_counsellor for row in clients if row.assigned_counsellor} | {row.counsellor_id for row in sessions if row.counsellor_id}
+    if scope != "WoC":
+        counsellor_ids |= _counsellor_names()
+    names = _names(counsellor_ids)
+    counsellors = sorted(
+        ({"value": user, "label": names.get(user) or user} for user in counsellor_ids),
+        key=lambda option: option["label"].casefold(),
+    )
+
+    yes_no_labels = {"1": "Yes", "0": "No"}
+    return {
+        "scope": scope,
+        "cohort": _filter_options((row.cohort for row in clients)),
+        "gender": _filter_options(row.gender for row in clients),
+        "institution": _filter_options(row.institution for row in clients),
+        "programme_stream": _filter_options(row.programme_stream for row in clients),
+        "institution_county": _filter_options(row.institution_county for row in clients),
+        "county_location": _filter_options(row.county_location for row in clients),
+        "case_status": _filter_options(row.case_status for row in clients),
+        "disability_status": _filter_options((row.disability_status for row in clients), yes_no_labels),
+        "refugee_status": _filter_options((row.refugee_status for row in clients), yes_no_labels),
+        "referral_source": _filter_options(row.referral_source for row in clients),
+        "course_programme": _filter_options(row.course_programme for row in clients),
+        "year_of_study": _filter_options(row.year_of_study for row in clients),
+        "age_band": [{"value": band, "label": band} for band in ANALYSIS_AGE_BANDS],
+        "assignment": [{"value": "Assigned", "label": "Assigned"}, {"value": "Unassigned", "label": "Unassigned"}],
+        "counsellor": counsellors,
+        "cycle": _filter_options(row.cycle for row in surveys),
+        "wellbeing_self_rating": _filter_options((row.wellbeing_self_rating for row in surveys), order=ANALYSIS_ORDERS["wellbeing_self_rating"]),
+        "stress_frequency": _filter_options((row.stress_frequency for row in surveys), order=ANALYSIS_ORDERS["stress_frequency"]),
+        "mode": [{"value": "In person", "label": "In person"}, {"value": "Virtual", "label": "Virtual"}],
+        "session_type": _filter_options(row.session_type for row in sessions),
+        "urgency_level": _filter_options((row.urgency_level for row in sessions), order=["Low", "Medium", "Moderate", "High", "Immediate"]),
+        "needs_follow_up": [{"value": "Yes", "label": "Yes"}, {"value": "No", "label": "No"}],
+    }
 
 
 EXPORT_DATASETS = {

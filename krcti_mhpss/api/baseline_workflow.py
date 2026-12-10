@@ -340,7 +340,7 @@ def programme_baseline_review(client=None, survey=None, action=None, reason=None
     require_roles(KRCTI_PM, WOC_PM)
     owner = _get_client(client)
     doc = frappe.get_doc("Baseline Survey", survey)
-    if doc.client_id != owner.name or doc.review_status != "Awaiting Review" or doc.status not in ("Completed", "Declined"):
+    if doc.client_id != owner.name or doc.review_status not in ("Awaiting Review", "Pending Client") or doc.status not in ("Completed", "Declined"):
         frappe.throw(_("Only a submitted baseline awaiting review can be verified or rejected."))
     if action == "verify":
         doc.review_status = "Verified"

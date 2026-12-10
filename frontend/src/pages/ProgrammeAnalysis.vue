@@ -10,15 +10,40 @@
 				</div>
 				<div v-if="analysis.data" class="no-print flex flex-wrap gap-2 self-start sm:self-auto">
 					<ActionButton v-if="defaultCount" variant="secondary" @click="resetDefaults"><RotateCcw :size="16" /> Reset chart defaults <span class="count-pill">{{ defaultCount }}</span></ActionButton>
+					<ActionButton variant="secondary" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen">
+						<SlidersHorizontal :size="16" /> Filters <span v-if="activeCount" class="count-pill">{{ activeCount }}</span>
+						<ChevronDown :size="14" class="transition" :class="filtersOpen ? 'rotate-180' : ''" />
+					</ActionButton>
 					<ActionButton @click="exportOpen = true"><Download :size="16" /> Export data</ActionButton>
 				</div>
 			</div>
 
-			<ErrorMessage class="mt-4" :message="analysis.error" />
-			<div v-if="analysis.loading && !analysis.data" class="card-soft mt-5 px-5 py-12"><PageLoader /></div>
+			<!-- Filters: each tab keeps its own set -->
+			<AnalysisFilters
+				v-if="analysis.data"
+				v-model:open="filtersOpen"
+				:tab="tab"
+				:options="filterOptions"
+				:model-value="tabFilters"
+				:scope="analysis.data?.scope"
+				:loading="analysis.loading"
+				@apply="applyFilters"
+				@clear="clearFilters"
+			/>
 
-			<template v-if="analysis.data">
-				<div class="mt-6">
+			<ErrorMessage class="mt-4" :message="analysis.error" />
+			<div v-if="analysis.loading && !ready" class="card-soft mt-5 px-5 py-12"><PageLoader /></div>
+
+			<div v-if="noMatches" class="no-print mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E4E6EA] bg-[#F4F5F7] px-5 py-4" role="status">
+				<div>
+					<p class="text-sm font-semibold text-[#25272B]">No records match these filters</p>
+					<p class="mt-0.5 text-xs text-[#737780]">Widen the date range or remove a filter to see data again.</p>
+				</div>
+				<ActionButton variant="secondary" @click="clearFilters">Clear filters</ActionButton>
+			</div>
+
+			<template v-if="ready">
+				<div class="mt-6 transition-opacity duration-200" :class="analysis.loading ? 'pointer-events-none opacity-60' : ''" :aria-busy="analysis.loading">
 					<template v-for="s in sections" :key="s.key">
 						<section v-show="tab === s.key" class="print-show" :aria-label="s.title">
 						<!-- ============ BASELINE ============ -->
@@ -267,45 +292,43 @@
 									</div>
 								</article>
 
-
-
 								<article class="viz-card md:col-span-2 xl:col-span-3">
-	<header class="card-head">
-		<div>
-			<h3 class="text-sm font-semibold">Counsellors and cases</h3>
-			<p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p>
-		</div>
-		<span v-if="counsellorRows.length" class="chip">
-			{{ counsellorRows.length }} counsellors · {{ avgCasesPerCounsellor }} avg cases
-		</span>
-	</header>
+									<header class="card-head">
+										<div>
+											<h3 class="text-sm font-semibold">Counsellors and cases</h3>
+											<p class="mt-0.5 text-xs text-[#858891]">Cases are unique scholars; sessions are completed records</p>
+										</div>
+										<span v-if="counsellorRows.length" class="chip">
+											{{ counsellorRows.length }} counsellors · {{ avgCasesPerCounsellor }} avg cases
+										</span>
+									</header>
 
-	<div class="px-5 pb-5">
-		<div class="max-h-96 overflow-auto rounded-lg border border-[#E4E6EA]">
-			<table class="w-full table-fixed text-sm">
-				<thead>
-					<tr class="text-[11px] font-semibold uppercase tracking-wide text-[#555860]">
-						<th class="sticky top-0 w-1/2 border-b border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-left">Counsellor</th>
-						<th class="sticky top-0 w-1/4 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Cases</th>
-						<th class="sticky top-0 w-1/4 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Sessions</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr v-for="row in counsellorRows" :key="row.counsellor" class="row-hover">
-						<td class="border-b border-[#ECEDEF] px-4 py-3 font-medium text-[#33353A]">
-							<span class="block truncate" :title="row.counsellor">{{ row.counsellor }}</span>
-						</td>
-						<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.clients }}</td>
-						<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.sessions }}</td>
-					</tr>
-					<tr v-if="!counsellorRows.length">
-						<td colspan="3" class="px-4 py-8 text-center text-sm text-[#858891]">No counsellor sessions recorded.</td>
-					</tr>
-				</tbody>
-			</table>
-		</div>
-	</div>
-</article>
+									<div class="px-5 pb-5">
+										<div class="max-h-96 overflow-auto rounded-lg border border-[#E4E6EA]">
+											<table class="w-full table-fixed text-sm">
+												<thead>
+													<tr class="text-[11px] font-semibold uppercase tracking-wide text-[#555860]">
+														<th class="sticky top-0 w-1/2 border-b border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-left">Counsellor</th>
+														<th class="sticky top-0 w-1/4 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Cases</th>
+														<th class="sticky top-0 w-1/4 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Sessions</th>
+													</tr>
+												</thead>
+												<tbody>
+													<tr v-for="row in counsellorRows" :key="row.counsellor" class="row-hover">
+														<td class="border-b border-[#ECEDEF] px-4 py-3 font-medium text-[#33353A]">
+															<span class="block truncate" :title="row.counsellor">{{ row.counsellor }}</span>
+														</td>
+														<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.clients }}</td>
+														<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.sessions }}</td>
+													</tr>
+													<tr v-if="!counsellorRows.length">
+														<td colspan="3" class="px-4 py-8 text-center text-sm text-[#858891]">No counsellor sessions recorded.</td>
+													</tr>
+												</tbody>
+											</table>
+										</div>
+									</div>
+								</article>
 							</div>
 
 							<article class="viz-card mt-4">
@@ -466,18 +489,104 @@
 </template>
 
 <script setup>
-import { createResource } from "frappe-ui"
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue"
+import { call } from "frappe-ui"
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useRoute } from "vue-router"
-import { AlignLeft, ArrowLeftRight, BadgeCheck, BarChart3, Building2, ChevronDown, CircleDot, ClipboardCheck, ClipboardList, Download, HeartPulse, Hourglass, LayoutDashboard, Monitor, PieChart, Pin, Repeat, RotateCcw, Timer, TrendingUp, UserCheck, UserX, Users } from "lucide-vue-next"
+import { AlignLeft, ArrowLeftRight, BadgeCheck, BarChart3, Building2, ChevronDown, CircleDot, ClipboardCheck, ClipboardList, Download, HeartPulse, Hourglass, LayoutDashboard, Monitor, PieChart, Pin, Repeat, RotateCcw, SlidersHorizontal, Timer, TrendingUp, UserCheck, UserX, Users } from "lucide-vue-next"
 import ProgrammeDataExport from "../components/ProgrammeDataExport.vue"
 import ActionButton from "../components/ActionButton.vue"
+import AnalysisFilters from "../components/AnalysisFilters.vue"
 
-const analysis = createResource({ url: "krcti_mhpss.api.oversight.programme_analysis" })
 const route = useRoute()
 const validSections = ["overview", "clients", "baseline", "sessions"]
 const tab = computed(() => validSections.includes(route.query.section) ? route.query.section : "overview")
 const exportOpen = ref(false)
+
+// ---- Data loading, filters and per-tab cache ----
+const analysis = reactive({ data: null, loading: false, error: null })
+// Show data only once it belongs to the tab being viewed (the server echoes the tab back).
+const ready = computed(() => !!analysis.data && analysis.data.tab === tab.value)
+
+const FILTER_STORE_KEY = "krcti-analysis-filters"
+function loadFilters() {
+	const empty = Object.fromEntries(validSections.map((key) => [key, {}]))
+	try {
+		const parsed = JSON.parse(sessionStorage.getItem(FILTER_STORE_KEY) || "{}")
+		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return empty
+		for (const key of validSections) if (parsed[key] && typeof parsed[key] === "object" && !Array.isArray(parsed[key])) empty[key] = parsed[key]
+		return empty
+	} catch {
+		return empty
+	}
+}
+function saveFilters() {
+	try { sessionStorage.setItem(FILTER_STORE_KEY, JSON.stringify(filtersByTab)) } catch { /* storage unavailable */ }
+}
+
+const filtersByTab = reactive(loadFilters())
+const filterOptions = ref({})
+const filtersOpen = ref(false)
+const tabFilters = computed(() => filtersByTab[tab.value] || {})
+// Date range counts as one filter; each field counts once however many values it holds.
+const activeCount = computed(() => {
+	const f = tabFilters.value
+	let n = f.date_from || f.date_to ? 1 : 0
+	for (const [key, value] of Object.entries(f)) if (!key.startsWith("date_") && Array.isArray(value) && value.length) n++
+	return n
+})
+
+const CACHE_MS = 5 * 60 * 1000
+const cache = new Map()
+let requestId = 0
+const cacheKey = (t) => {
+	const f = filtersByTab[t] || {}
+	return `${t}|${JSON.stringify(Object.keys(f).sort().map((k) => [k, f[k]]))}`
+}
+
+async function load({ force = false } = {}) {
+	const t = tab.value
+	const key = cacheKey(t)
+	const hit = cache.get(key)
+	if (!force && hit && Date.now() - hit.at < CACHE_MS) {
+		requestId++
+		analysis.data = hit.data
+		analysis.error = null
+		analysis.loading = false
+		return
+	}
+	const id = ++requestId
+	analysis.loading = true
+	analysis.error = null
+	try {
+		const data = await call("krcti_mhpss.api.oversight.programme_analysis", { tab: t, filters: JSON.stringify(filtersByTab[t] || {}) })
+		if (id !== requestId) return // a newer request superseded this one
+		cache.set(key, { at: Date.now(), data })
+		analysis.data = data
+	} catch (e) {
+		if (id !== requestId) return
+		analysis.error = e?.messages?.join?.(" ") || e?.message || "Could not load analytics."
+	} finally {
+		if (id === requestId) analysis.loading = false
+	}
+}
+function applyFilters(next) {
+	filtersByTab[tab.value] = next
+	saveFilters()
+	load()
+}
+const clearFilters = () => applyFilters({})
+
+// Empty state: filters are active and the tab's own headline count is zero.
+const noMatches = computed(() => {
+	const d = analysis.data
+	if (!ready.value || !activeCount.value || analysis.loading) return false
+	if (tab.value === "clients") return !d.clients?.total
+	if (tab.value === "baseline") return !d.baseline?.completed_baselines
+	if (tab.value === "sessions") return !d.sessions?.completed_sessions
+	return !d.clients?.total && !d.sessions?.completed_sessions
+})
+
+watch(tab, () => load())
 
 const label = (value) => String(value).replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
 const clientLabels = { gender: "Sex", study_program: "Study programme (category)", study_programme: "Study Programme", case_status: "Case status", disability_status: "Disability", refugee_status: "Refugee status", referral_source: "Referral source", institution_county: "Institution county", county_location: "Client county" }
@@ -930,7 +1039,11 @@ const sessionKpis = computed(() => {
 	]
 })
 
-onMounted(() => analysis.fetch())
+onMounted(() => {
+	load()
+	// Dropdown values come from unfiltered data, so options never disappear as you filter.
+	call("krcti_mhpss.api.oversight.programme_analysis_filter_options").then((options) => { filterOptions.value = options || {} }).catch(() => {})
+})
 </script>
 
 <style scoped>
