@@ -211,7 +211,7 @@ def programme_client_detail(name=None):
     client["baseline_survey"] = client["baseline_surveys"][0] if client["baseline_surveys"] else None
     appointments = frappe.get_all("Appointment", filters={"client_id": name}, fields=[
         "name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "modified", "duration_minutes", "session_type", "mode_of_contact", "status",
-        "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "risk_assessment",
+        "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "other_presenting_issue", "issue_subclassifications", "interventions_applied", "linkages", "linkage_other", "linkage_description", "linkage_comments", "next_follow_up_date", "referrals_made", "urgency_level", "risk_assessment",
         "needs_follow_up", "follow_up_plan", "followup_wellbeing_rating", "followup_stress_frequency", "followup_new_presenting_issues",
         "followup_new_issues_present", "followup_new_issues", "followup_evident_changes_present", "followup_evident_changes",
         "followup_goals_discussed", "progress_previous_goals", "followup_challenges", "followup_coping_support", "followup_support_effectiveness",
@@ -330,7 +330,7 @@ def programme_session_detail(name=None):
     fields = (
         "name", "client_name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "modified",
         "session_type", "mode_of_contact", "duration_minutes", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues",
-        "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "risk_assessment",
+        "other_presenting_issue", "issue_subclassifications", "interventions_applied", "linkages", "linkage_other", "linkage_description", "linkage_comments", "next_follow_up_date", "referrals_made", "urgency_level", "risk_assessment",
         "needs_follow_up", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed",
         "followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues",
         "followup_evident_changes_present", "followup_evident_changes", "followup_wellbeing_rating",
@@ -988,7 +988,7 @@ def programme_analysis(tab="overview", filters=None):
     # ---- Completed sessions ------------------------------------------------------
     appointments = frappe.get_all(
         "Appointment", filters={"status": "Completed"},
-        fields=["client_id", "counsellor_id", "date_time", "creation", "session_type", "mode_of_contact", "duration_minutes", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level", "followup_risk_concerns", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "notes", "risk_assessment", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness", "followup_additional_support", "counsellor_observations", "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action"],
+        fields=["client_id", "counsellor_id", "date_time", "creation", "session_type", "mode_of_contact", "duration_minutes", "presenting_issues", "other_presenting_issue", "issue_subclassifications", "interventions_applied", "linkages", "linkage_other", "linkage_description", "linkage_comments", "next_follow_up_date", "referrals_made", "urgency_level", "needs_follow_up", "followup_new_issues_present", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_mood_affect", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level", "followup_risk_concerns", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "notes", "risk_assessment", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness", "followup_additional_support", "counsellor_observations", "next_session_focus", "followup_recommendations", "followup_takeaways", "followup_action"],
         order_by="date_time desc, creation desc",
         limit=0,
     )

@@ -32,8 +32,8 @@ APPOINTMENT_FIELDS = ("date_time", "duration_minutes", "session_type", "mode_of_
 APPOINTMENT_DETAIL = (
     "name", "client_id", "client_name", "scholar_code", "counsellor_id", "counsellor_name", "date_time", "end_time",
     "duration_minutes", "session_type", "mode_of_contact", "location", "notes", "status",
-    "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied",
-    "referrals_made", "urgency_level", "risk_assessment", "needs_follow_up", "follow_up_plan",
+    "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "other_presenting_issue", "interventions_applied",
+    "linkages", "linkage_other", "linkage_description", "linkage_comments", "referrals_made", "urgency_level", "risk_assessment", "needs_follow_up", "next_follow_up_date", "follow_up_plan",
     "progress_previous_goals", "followup_goals_discussed", "followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues",
     "followup_evident_changes_present", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness",
     "followup_additional_support", "followup_mood_affect", "followup_mood_other", "followup_wellbeing_rating", "followup_stress_frequency", "followup_engagement_level",
@@ -54,8 +54,8 @@ def _referral_rows(appointment_name):
         row["to_name"] = frappe.db.get_value("User", row.to_counsellor, "full_name") or row.to_counsellor
     return rows
 SESSION_RECORD_TEXT = (
-    "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied",
-    "referrals_made", "risk_assessment", "needs_follow_up", "follow_up_plan", "progress_previous_goals",
+    "session_details", "participant_challenges", "counsellor_challenges", "presenting_issues", "other_presenting_issue", "interventions_applied",
+    "linkages", "linkage_other", "linkage_description", "linkage_comments", "risk_assessment", "needs_follow_up", "next_follow_up_date", "follow_up_plan", "progress_previous_goals",
     "followup_goals_discussed", "followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_evident_changes",
     "followup_coping_support", "followup_support_effectiveness", "followup_additional_support",
     "followup_mood_other", "counsellor_observations", "followup_recommendations", "followup_takeaways",
@@ -82,6 +82,10 @@ PRESENTING_ISSUES = (
     "Substance-Related and Addictive Disorders", "Anxiety Disorders", "Trauma and Stressor-Related Disorders",
     "GBV / safeguarding issues", "Depressive Disorders", "Other Presenting Issues",
 )
+SESSION_LINKAGES = (
+    "Psychosocial support", "Medical care", "GBV / safeguarding support", "Social or family support",
+    "Financial assistance or social protection", "Education or school support", "Legal support", "Other",
+)
 
 
 def _issue_list(value):
@@ -98,6 +102,23 @@ def _issue_list(value):
     normalized = list(dict.fromkeys(str(item).strip() for item in values if str(item).strip()))
     if any(item not in PRESENTING_ISSUES for item in normalized):
         frappe.throw(_("Choose valid presenting issues."))
+    return frappe.as_json(normalized) if normalized else ""
+
+
+def _choice_list(value, allowed, label):
+    if isinstance(value, str):
+        try:
+            parsed = frappe.parse_json(value)
+        except Exception:
+            parsed = None
+        values = parsed if isinstance(parsed, list) else [value]
+    elif isinstance(value, list):
+        values = value
+    else:
+        values = []
+    normalized = list(dict.fromkeys(str(item).strip() for item in values if str(item).strip()))
+    if any(item not in allowed for item in normalized):
+        frappe.throw(_("Choose valid {0}.").format(label))
     return frappe.as_json(normalized) if normalized else ""
 
 
@@ -459,19 +480,45 @@ def record_session(name=None, data=None):
         if data["followup_new_presenting_issues"] == "Yes":
             if not _issue_list(data.get("presenting_issues")):
                 frappe.throw(_("Select at least one new presenting issue."))
+            data["presenting_issues"] = _issue_list(data.get("presenting_issues"))
         else:
             data["presenting_issues"] = ""
     else:
         data["presenting_issues"] = _issue_list(data.get("presenting_issues"))
         if not data["presenting_issues"]:
             frappe.throw(_("Select at least one presenting issue."))
+    issue_values = frappe.parse_json(data["presenting_issues"]) if data.get("presenting_issues") else []
+    if "Other Presenting Issues" in issue_values:
+        if not _long(data.get("other_presenting_issue"), _("Other presenting issue"), 4000):
+            frappe.throw(_("Describe the other presenting issue."))
+    else:
+        data["other_presenting_issue"] = ""
+    data["linkages"] = _choice_list(data.get("linkages"), SESSION_LINKAGES, _("linkages"))
+    linkage_values = frappe.parse_json(data["linkages"]) if data.get("linkages") else []
+    if linkage_values and not _long(data.get("linkage_description"), _("Linkage description"), 4000):
+        frappe.throw(_("Describe the linkage selected."))
+    if "Other" in linkage_values and not _long(data.get("linkage_other"), _("Other linkage"), 500):
+        frappe.throw(_("Specify the other linkage."))
+    if "Other" not in linkage_values:
+        data["linkage_other"] = ""
     if doc.session_type != "Termination":
         if data.get("needs_follow_up") not in ("Yes", "No"):
             frappe.throw(_("Choose whether the client needs follow-up."))
         if data["needs_follow_up"] == "Yes" and not _long(data.get("follow_up_plan"), _("Follow-up plan"), 4000):
             frappe.throw(_("Complete the follow-up plan when follow-up is required."))
+        if data["needs_follow_up"] == "Yes" and not data.get("next_follow_up_date"):
+            frappe.throw(_("Enter the next follow-up date when follow-up is required."))
         if data["needs_follow_up"] == "No":
             data["follow_up_plan"] = ""
+            data["next_follow_up_date"] = None
+        elif data.get("next_follow_up_date"):
+            try:
+                next_follow_up_date = frappe.utils.getdate(data["next_follow_up_date"])
+            except Exception:
+                frappe.throw(_("Enter a valid next follow-up date."))
+            if next_follow_up_date < frappe.utils.getdate(doc.date_time):
+                frappe.throw(_("The next follow-up date cannot be before this session."))
+            data["next_follow_up_date"] = next_follow_up_date
     for key in SESSION_RECORD_TEXT:
         doc.set(key, _long(data.get(key), _(key.replace("_", " ")), 4000))
     doc.pss_adequately_addressed = data["pss_adequately_addressed"]

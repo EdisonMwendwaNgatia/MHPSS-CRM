@@ -36,12 +36,18 @@
   "participant_challenges",
   "counsellor_challenges",
   "presenting_issues",
+  "other_presenting_issue",
   "issue_subclassifications",
   "interventions_applied",
+  "linkages",
+  "linkage_other",
+  "linkage_description",
+  "linkage_comments",
   "referrals_made",
   "urgency_level",
   "risk_assessment",
   "needs_follow_up",
+  "next_follow_up_date",
   "follow_up_plan",
   "followup_goals_discussed",
   "progress_previous_goals",
@@ -241,14 +247,42 @@
    "label": "Presenting issues"
   },
   {
+   "fieldname": "other_presenting_issue",
+   "fieldtype": "Small Text",
+   "label": "Other presenting issue",
+   "depends_on": "eval:(doc.presenting_issues || '').includes('Other Presenting Issues')",
+   "mandatory_depends_on": "eval:(doc.presenting_issues || '').includes('Other Presenting Issues')"
+  },
+  {
    "fieldname": "issue_subclassifications",
    "fieldtype": "Small Text",
-   "label": "Issue subclassifications"
+   "label": "Legacy issue subclassifications",
+   "hidden": 1
   },
   {
    "fieldname": "interventions_applied",
    "fieldtype": "Small Text",
    "label": "Interventions applied"
+  },
+  {
+   "fieldname": "linkages",
+   "fieldtype": "Small Text",
+   "label": "Linkage to"
+  },
+  {
+   "fieldname": "linkage_other",
+   "fieldtype": "Data",
+   "label": "Other linkage"
+  },
+  {
+   "fieldname": "linkage_description",
+   "fieldtype": "Small Text",
+   "label": "Linkage description"
+  },
+  {
+   "fieldname": "linkage_comments",
+   "fieldtype": "Small Text",
+   "label": "Linkage comments"
   },
   {
    "fieldname": "referrals_made",
@@ -273,6 +307,13 @@
    "options": "\nYes\nNo",
    "depends_on": "eval:doc.session_type!=\"Termination\"",
    "mandatory_depends_on": "eval:doc.session_type!=\"Termination\""
+  },
+  {
+   "fieldname": "next_follow_up_date",
+   "fieldtype": "Date",
+   "label": "Next follow-up date",
+   "depends_on": "eval:doc.needs_follow_up==\"Yes\"",
+   "mandatory_depends_on": "eval:doc.needs_follow_up==\"Yes\""
   },
   {
    "fieldname": "follow_up_plan",

@@ -265,7 +265,7 @@
 										<label v-for="issue in presentingIssueTypes" :key="issue" class="opt" :class="selectedPresentingIssues.includes(issue) ? 'opt-on' : ''"><input type="checkbox" class="h-[18px] w-[18px] accent-[#C8102E]" :checked="selectedPresentingIssues.includes(issue)" @change="togglePresentingIssue(issue, $event.target.checked)" />{{ issue }}</label>
 									</div>
 								</fieldset>
-								<div><label class="lbl" for="f-issue_subclassifications">Issue subclassifications</label><textarea id="f-issue_subclassifications" v-model="form.issue_subclassifications" class="field" rows="3" placeholder="Add relevant categories or descriptors" /></div>
+					<div v-if="selectedPresentingIssues.includes('Other Presenting Issues')"><label class="lbl" for="f-other_presenting_issue">Other presenting issue <span class="req" aria-hidden="true">*</span></label><textarea id="f-other_presenting_issue" v-model="form.other_presenting_issue" class="field" rows="3" placeholder="Describe the other presenting issue" /></div>
 								<div v-if="!isFollowUp"><label class="lbl" for="f-session_details">Session details<span class="req" aria-hidden="true"> *</span></label><textarea id="f-session_details" v-model="form.session_details" class="field" rows="5" /></div>
 							</div>
 
@@ -277,7 +277,12 @@
 							<!-- Interventions -->
 							<div v-else-if="currentSection.key === 'interventions'" class="max-w-2xl space-y-5">
 								<div><label class="lbl" for="f-interventions_applied">Interventions applied<span class="req" aria-hidden="true"> *</span></label><textarea id="f-interventions_applied" v-model="form.interventions_applied" class="field" rows="5" /></div>
-								<div><label class="lbl" for="f-referrals_made">Referrals made</label><textarea id="f-referrals_made" v-model="form.referrals_made" class="field" rows="4" placeholder="Enter referral or write None" /></div>
+							</div>
+							<div v-else-if="currentSection.key === 'linkages'" class="max-w-2xl space-y-5">
+								<fieldset class="m-0 border-0 p-0"><legend class="lbl">Linkage to</legend><div class="grid gap-2 sm:grid-cols-2"><label v-for="option in linkageOptions" :key="option" class="opt" :class="selectedLinkages.includes(option) ? 'opt-on' : ''"><input type="checkbox" class="h-[18px] w-[18px] accent-[#C8102E]" :checked="selectedLinkages.includes(option)" @change="toggleLinkage(option, $event.target.checked)" />{{ option }}</label></div></fieldset>
+								<div v-if="selectedLinkages.includes('Other')"><label class="lbl" for="f-linkage_other">Specify other linkage <span class="req" aria-hidden="true">*</span></label><input id="f-linkage_other" v-model="form.linkage_other" class="field" /></div>
+								<div v-if="selectedLinkages.length"><label class="lbl" for="f-linkage_description">Linkage description <span class="req" aria-hidden="true">*</span></label><textarea id="f-linkage_description" v-model="form.linkage_description" class="field" rows="4" placeholder="Describe the referral or support arranged" /></div>
+								<div v-if="selectedLinkages.length"><label class="lbl" for="f-linkage_comments">Comments / referral details</label><textarea id="f-linkage_comments" v-model="form.linkage_comments" class="field" rows="3" /></div>
 							</div>
 
 							<!-- Urgency and risk -->
@@ -297,7 +302,7 @@
 							<!-- Follow-up plan -->
 							<div v-else-if="currentSection.key === 'plan'" class="max-w-2xl">
 								<fieldset class="mb-5 m-0 border-0 p-0"><legend class="lbl">Is there a need for follow-up? <span class="req" aria-hidden="true">*</span></legend><div class="grid gap-2 sm:grid-cols-2"><label v-for="answer in yesNoOptions" :key="answer" class="opt" :class="form.needs_follow_up === answer ? 'opt-on' : ''"><input type="radio" name="needs_follow_up" class="h-[18px] w-[18px] accent-[#C8102E]" :checked="form.needs_follow_up === answer" @change="setNeedFollowUp(answer)" />{{ answer }}</label></div></fieldset>
-								<div v-if="form.needs_follow_up === 'Yes'"><label class="lbl" for="f-follow_up_plan">Follow-up plan<span class="req" aria-hidden="true"> *</span></label><textarea id="f-follow_up_plan" v-model="form.follow_up_plan" class="field" rows="6" /></div>
+								<div v-if="form.needs_follow_up === 'Yes'" class="space-y-4"><div><label class="lbl" for="f-next_follow_up_date">Next follow-up date <span class="req" aria-hidden="true">*</span></label><input id="f-next_follow_up_date" v-model="form.next_follow_up_date" type="date" class="field" :min="record?.date_time?.slice(0, 10) || todayDate" /></div><div><label class="lbl" for="f-follow_up_plan">Follow-up plan<span class="req" aria-hidden="true"> *</span></label><textarea id="f-follow_up_plan" v-model="form.follow_up_plan" class="field" rows="6" /></div></div>
 								<p v-else-if="form.needs_follow_up === 'No'" class="rounded-lg bg-[#F4F5F7] p-3 text-sm text-[#5B616B]">The case will be closed when this session is saved.</p>
 							</div>
 
@@ -351,12 +356,11 @@
 									</div>
 								</fieldset>
 							</div>
-							<div v-else-if="currentSection.key === 'nextsteps'" class="max-w-2xl space-y-5">
+							<div v-else-if="currentSection.key === 'plan' || currentSection.key === 'nextsteps'" class="max-w-2xl space-y-5">
 								<fieldset class="m-0 border-0 p-0"><legend class="lbl">Is there a need for follow-up? <span class="req" aria-hidden="true">*</span></legend><div class="grid gap-2 sm:grid-cols-2"><label v-for="answer in yesNoOptions" :key="answer" class="opt" :class="form.needs_follow_up === answer ? 'opt-on' : ''"><input type="radio" name="needs_follow_up_followup" class="h-[18px] w-[18px] accent-[#C8102E]" :checked="form.needs_follow_up === answer" @change="setNeedFollowUp(answer)" />{{ answer }}</label></div></fieldset>
-								<div v-if="form.needs_follow_up === 'Yes'"><label class="lbl" for="f-follow_up_plan">Follow-up plan <span class="req" aria-hidden="true">*</span></label><textarea id="f-follow_up_plan" v-model="form.follow_up_plan" class="field" rows="3" /></div>
+					<div v-if="form.needs_follow_up === 'Yes'" class="space-y-4"><div><label class="lbl" for="f-next_follow_up_date">Next follow-up date <span class="req" aria-hidden="true">*</span></label><input id="f-next_follow_up_date" v-model="form.next_follow_up_date" type="date" class="field" :min="record?.date_time?.slice(0, 10) || todayDate" /></div><div><label class="lbl" for="f-follow_up_plan">Follow-up plan <span class="req" aria-hidden="true">*</span></label><textarea id="f-follow_up_plan" v-model="form.follow_up_plan" class="field" rows="3" /></div></div>
 								<div><label class="lbl" for="f-followup_recommendations">Recommendations</label><textarea id="f-followup_recommendations" v-model="form.followup_recommendations" class="field" rows="3" /></div>
 								<div><label class="lbl" for="f-followup_takeaways">Key takeaways or interventions used today <span class="req" aria-hidden="true">*</span></label><textarea id="f-followup_takeaways" v-model="form.followup_takeaways" class="field" rows="3" /></div>
-								<div><label class="lbl" for="f-referrals_made">Referrals made</label><textarea id="f-referrals_made" v-model="form.referrals_made" class="field" rows="3" placeholder="Enter referral or write None" /></div>
 								<div><label class="lbl" for="f-next_session_focus">Focus for next session</label><textarea id="f-next_session_focus" v-model="form.next_session_focus" class="field" rows="3" /></div>
 								<div><label class="lbl" for="f-followup_action">Follow-up action (if any)</label><textarea id="f-followup_action" v-model="form.followup_action" class="field" rows="3" /></div>
 							</div>
@@ -421,6 +425,7 @@ const engagementLevels = ["Active", "Moderate", "Passive"]
 const followupRiskLevels = ["None", "Mild", "Moderate", "High"]
 const followUpCounselingModes = ["Physical Individual", "Tele-counselling"]
 const firstSessionCounselingModes = ["Tele counselling Session", "Physical Session"]
+const linkageOptions = ["Psychosocial support", "Medical care", "GBV / safeguarding support", "Social or family support", "Financial assistance or social protection", "Education or school support", "Legal support", "Other"]
 const yesNoOptions = ["Yes", "No"]
 const wellbeingOptions = ["Very good", "Good", "Fair", "Poor", "Very poor"]
 const stressFrequencyOptions = ["Never", "Sometimes", "Often", "Almost always"]
@@ -439,25 +444,39 @@ function presentingText(value) {
 		return Array.isArray(parsed) ? parsed.join(", ") : String(parsed)
 	} catch { return value }
 }
+function selectedLinkagesFor(value) {
+	if (!value) return []
+	try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : [String(parsed)] } catch { return [value] }
+}
 const initials = (fullName) => (fullName || "Client").split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 const modeDropdownOpen = ref(false)
+const todayDate = (() => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` })()
 const recordFields = [
-	"mode_of_contact", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "issue_subclassifications", "interventions_applied", "referrals_made",
-	"urgency_level", "risk_assessment", "needs_follow_up", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed",
+	"mode_of_contact", "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues", "other_presenting_issue", "interventions_applied", "linkages", "linkage_other", "linkage_description", "linkage_comments",
+	"urgency_level", "risk_assessment", "needs_follow_up", "next_follow_up_date", "follow_up_plan", "progress_previous_goals", "followup_goals_discussed",
 	"followup_challenges", "followup_new_issues_present", "followup_new_issues", "followup_new_presenting_issues", "followup_evident_changes_present", "followup_evident_changes", "followup_coping_support",
 	"followup_support_effectiveness", "followup_additional_support", "followup_mood_affect", "followup_mood_other", "followup_wellbeing_rating", "followup_stress_frequency",
 	"followup_engagement_level", "followup_risk_concerns", "counsellor_observations", "followup_recommendations",
 	"followup_takeaways", "next_session_focus", "followup_action",
 ]
 const form = reactive({
-	mode_of_contact: "", session_details: "", pss_adequately_addressed: "", participant_challenges: "", counsellor_challenges: "", presenting_issues: "", issue_subclassifications: "", interventions_applied: "", needs_follow_up: "",
-	referrals_made: "", urgency_level: "", risk_assessment: "", follow_up_plan: "",
+	mode_of_contact: "", session_details: "", pss_adequately_addressed: "", participant_challenges: "", counsellor_challenges: "", presenting_issues: "", other_presenting_issue: "", interventions_applied: "", linkages: "", linkage_other: "", linkage_description: "", linkage_comments: "", needs_follow_up: "",
+	next_follow_up_date: "", urgency_level: "", risk_assessment: "", follow_up_plan: "",
 	progress_previous_goals: "", followup_goals_discussed: "", followup_challenges: "", followup_new_issues_present: "",
 	followup_new_issues: "", followup_new_presenting_issues: "", followup_evident_changes_present: "", followup_evident_changes: "", followup_coping_support: "", followup_support_effectiveness: "",
 	followup_additional_support: "", followup_mood_affect: "", followup_mood_other: "", followup_wellbeing_rating: "", followup_stress_frequency: "", followup_engagement_level: "",
 	followup_risk_concerns: "", counsellor_observations: "", followup_recommendations: "", followup_takeaways: "",
 	next_session_focus: "", followup_action: "",
 })
+const selectedLinkages = computed(() => {
+	try { const value = JSON.parse(form.linkages || "[]"); return Array.isArray(value) ? value : [] } catch { return form.linkages ? [form.linkages] : [] }
+})
+function toggleLinkage(option, selected) {
+	const values = new Set(selectedLinkages.value)
+	selected ? values.add(option) : values.delete(option)
+	form.linkages = JSON.stringify([...values])
+	if (!values.has("Other")) form.linkage_other = ""
+}
 const uploadedAudio = ref("")
 const audioUrl = computed(() => uploadedAudio.value || record.value?.audio_recording || "")
 const audioUploadArgs = computed(() => ({
@@ -515,14 +534,15 @@ function togglePresentingIssue(issue, selected) {
 	const values = new Set(selectedPresentingIssues.value)
 	selected ? values.add(issue) : values.delete(issue)
 	form.presenting_issues = JSON.stringify([...values])
+	if (!values.has("Other Presenting Issues")) form.other_presenting_issue = ""
 }
 function setNewPresentingAnswer(answer) {
 	form.followup_new_presenting_issues = answer
-	if (answer === "No") form.presenting_issues = ""
+	if (answer === "No") { form.presenting_issues = ""; form.other_presenting_issue = "" }
 }
 function setNeedFollowUp(answer) {
 	form.needs_follow_up = answer
-	if (answer === "No") form.follow_up_plan = ""
+	if (answer === "No") { form.follow_up_plan = ""; form.next_follow_up_date = "" }
 }
 function chooseCounselingMode(mode) {
 	form.mode_of_contact = mode
@@ -623,8 +643,9 @@ const sections = computed(() => {
 			{ key: "progress", title: "Progress on goals", heading: "Progress on previous goals", description: "This entry will be added to the client’s chronological case history." },
 			{ key: "concerns", title: "Current concerns", heading: "Current concerns / new issues", description: "Record any new issues and changes since the last session." },
 			{ key: "coping", title: "Coping and support", heading: "Coping and support", description: "Record what is helping the client and what else they need." },
-			{ key: "observation", title: "Observation", heading: "Counsellor’s observation", description: "Record mood, engagement and risk concerns." },
 			{ key: "presenting", title: "Presenting issues", heading: "Presenting issues", description: "Select the issues discussed in this follow-up." },
+			{ key: "linkages", title: "Linkages", heading: "Linkages", description: "Select services the client was linked to and record what was arranged." },
+			{ key: "observation", title: "Observation", heading: "Counsellor’s observation", description: "Record mood, engagement and risk concerns." },
 			{ key: "urgency", title: "Urgency and risk", heading: "Urgency and risk", description: "Record how urgent the case is and the risk assessment." },
 			{ key: "nextsteps", title: "Next steps", heading: "Next steps / plan", description: "Record recommendations and the focus for next time." },
 		)
@@ -632,8 +653,9 @@ const sections = computed(() => {
 		list.push(
 			{ key: "mode", title: "Mode of counselling", heading: "Mode of counselling", description: "Choose how this first counselling session is being held." },
 			{ key: "presenting", title: "Presenting issues", heading: "Presenting issues", description: "Record what brought the client in and what was discussed." },
+			{ key: "interventions", title: "Interventions", heading: "Interventions", description: "Record the support given during the session." },
 			{ key: "challenges", title: "Challenges", heading: "Challenges experienced", description: "Record challenges reported by the participant and challenges encountered by the counsellor." },
-			{ key: "interventions", title: "Interventions", heading: "Interventions", description: "Record the support given and any referrals made." },
+			{ key: "linkages", title: "Linkages", heading: "Linkages", description: "Select services the client was linked to and record what was arranged." },
 			{ key: "urgency", title: "Urgency and risk", heading: "Urgency and risk", description: "Record how urgent the case is and the risk assessment." },
 		)
 		if (!isTermination.value) {
@@ -660,14 +682,17 @@ const sectionComplete = (section) => {
 			form.followup_evident_changes_present !== "Yes" || form.followup_evident_changes.trim(),
 		].every(Boolean)
 	}
+	if (section.key === "linkages") {
+		return !selectedLinkages.value.length || (Boolean(form.linkage_description.trim()) && (!selectedLinkages.value.includes("Other") || Boolean(form.linkage_other.trim())))
+	}
 	if (section.key === "plan" || section.key === "nextsteps") {
-		return Boolean(form.needs_follow_up) && (form.needs_follow_up === "No" || Boolean(form.follow_up_plan.trim())) &&
+		return Boolean(form.needs_follow_up) && (form.needs_follow_up === "No" || Boolean(form.follow_up_plan.trim() && form.next_follow_up_date)) &&
 			(section.key !== "nextsteps" || Boolean(form.followup_takeaways.trim()))
 	}
 	const required = REQUIRED[section.key] || []
 	if (section.key === "presenting") return isFollowUp.value
-		? Boolean(form.followup_new_presenting_issues) && (form.followup_new_presenting_issues === "No" || selectedPresentingIssues.value.length > 0)
-		: selectedPresentingIssues.value.length > 0 && (!isFollowUp.value || Boolean(form.session_details.trim()))
+		? Boolean(form.followup_new_presenting_issues) && (form.followup_new_presenting_issues === "No" || (selectedPresentingIssues.value.length > 0 && (!selectedPresentingIssues.value.includes("Other Presenting Issues") || Boolean(form.other_presenting_issue.trim()))))
+		: selectedPresentingIssues.value.length > 0 && (!selectedPresentingIssues.value.includes("Other Presenting Issues") || Boolean(form.other_presenting_issue.trim())) && (!isFollowUp.value || Boolean(form.session_details.trim()))
 	return required.every((key) => String(form[key] ?? "").trim() !== "")
 }
 const isDone = (section, index) => index + 1 !== step.value && visited.value.has(index + 1) && sectionComplete(section)
@@ -741,31 +766,38 @@ const facts = (item) => item.session_type === "Group Session"
 		["Risk concerns", item.followup_risk_concerns],
 		["Are there any new presenting issues?", item.followup_new_presenting_issues],
 		...(item.followup_new_presenting_issues === "Yes" ? [["Presenting issues", presentingText(item.presenting_issues)]] : []),
-		["Issue subclassifications", item.issue_subclassifications],
+		...(item.other_presenting_issue ? [["Other presenting issue", item.other_presenting_issue, true]] : []),
 		["Urgency level", item.urgency_level],
 		["Risk assessment", item.risk_assessment, true],
 		["Follow-up needed", item.needs_follow_up],
 		["Follow-up plan", item.follow_up_plan, true],
+		["Next follow-up date", item.next_follow_up_date],
 		["Recommendations", item.followup_recommendations],
 		["Key takeaways or interventions used today", item.followup_takeaways, true],
 		["Referrals made", item.referrals_made],
+		["Linkage to", [...selectedLinkagesFor(item.linkages), item.linkage_other ? `Other: ${item.linkage_other}` : ""].filter(Boolean).join(", ")],
+		["Linkage description", item.linkage_description, true],
+		["Linkage comments", item.linkage_comments, true],
 		["Focus for next session", item.next_session_focus],
 		["Follow-up action", item.followup_action],
 		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
 	]
 	: [
 		["Presenting issues", presentingText(item.presenting_issues)],
-		["Issue subclassifications", item.issue_subclassifications],
+		...(item.other_presenting_issue ? [["Other presenting issue", item.other_presenting_issue, true]] : []),
 		["Session details", item.session_details, true],
+		["Interventions applied", item.interventions_applied],
 		["Challenges experienced by the participant / scholar", item.participant_challenges, true],
 		["Challenges experienced by the counsellor", item.counsellor_challenges, true],
-		["Interventions applied", item.interventions_applied],
-		["Referrals made", item.referrals_made],
+		["Linkage to", [...selectedLinkagesFor(item.linkages), item.linkage_other ? `Other: ${item.linkage_other}` : ""].filter(Boolean).join(", ")],
+		["Linkage description", item.linkage_description, true],
+		["Linkage comments", item.linkage_comments, true],
 		["Urgency level", item.urgency_level],
 		["Risk assessment", item.risk_assessment, true],
 		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
 		["Follow-up needed", item.needs_follow_up],
 		["Follow-up plan", item.follow_up_plan, true],
+		["Next follow-up date", item.next_follow_up_date],
 	]
 
 const followupGroups = (item) => [
@@ -779,6 +811,7 @@ const followupGroups = (item) => [
 		...(item.followup_new_issues_present === "Yes" ? [["New issues or stressors", item.followup_new_issues]] : []),
 		["Any new presenting issues?", item.followup_new_presenting_issues],
 		...(item.followup_new_presenting_issues === "Yes" ? [["New presenting issues", presentingText(item.presenting_issues)]] : []),
+		...(item.other_presenting_issue ? [["Other presenting issue", item.other_presenting_issue, true]] : []),
 		["Any evident changes?", item.followup_evident_changes_present],
 		...(item.followup_evident_changes_present === "Yes" ? [["Evident changes", item.followup_evident_changes]] : []),
 	] },
@@ -795,7 +828,9 @@ const followupGroups = (item) => [
 	{ title: "Next steps / plan", rows: [
 		["Recommendations", item.followup_recommendations],
 		["Key takeaways or interventions used today", item.followup_takeaways],
-		["Referrals made", item.referrals_made],
+		["Linkage to", [...selectedLinkagesFor(item.linkages), item.linkage_other ? `Other: ${item.linkage_other}` : ""].filter(Boolean).join(", ")],
+		["Linkage description", item.linkage_description, true],
+		["Linkage comments", item.linkage_comments, true],
 		["Focus for next session", item.next_session_focus],
 		["Follow-up action", item.followup_action],
 	] },

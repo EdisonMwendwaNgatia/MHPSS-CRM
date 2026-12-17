@@ -24,7 +24,7 @@ APPOINTMENT_FIELDS = [
 ]
 SESSION_RECORD_FIELDS = [
     *APPOINTMENT_FIELDS, "session_details", "pss_adequately_addressed", "participant_challenges", "counsellor_challenges", "presenting_issues",
-    "issue_subclassifications", "interventions_applied", "referrals_made", "urgency_level", "risk_assessment",
+    "other_presenting_issue", "issue_subclassifications", "interventions_applied", "linkages", "linkage_other", "linkage_description", "linkage_comments", "next_follow_up_date", "referrals_made", "urgency_level", "risk_assessment",
     "follow_up_plan", "progress_previous_goals", "followup_goals_discussed", "followup_challenges",
     "followup_new_issues", "followup_evident_changes", "followup_coping_support", "followup_support_effectiveness",
     "followup_additional_support", "followup_mood_affect", "followup_mood_other", "followup_engagement_level",

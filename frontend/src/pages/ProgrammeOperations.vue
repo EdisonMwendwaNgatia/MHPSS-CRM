@@ -487,6 +487,7 @@ const assignment = createResource({
 
 const dateTime = (value) => value ? fmtDateTime(value) : "—"
 const issueText = (value) => { try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.join(", ") : value } catch { return value || "" } }
+const linkageText = (value, other) => [issueText(value), other ? `Other: ${other}` : ""].filter(Boolean).join(", ")
 const joinParts = (parts, sep = " · ") => parts.filter(Boolean).join(sep)
 const statusTheme = (status) => ({ Scheduled: "blue", Completed: "green", Cancelled: "gray" })[status] || "gray"
 const entryBar = (entry) => entry.overdue ? "border-l-[#A10E24]" : ({ Scheduled: "border-l-[#1B4DB1]", Completed: "border-l-[#146C3A]", Cancelled: "border-l-[#D5D8DE]" })[entry.status] || "border-l-[#D5D8DE]"
@@ -672,43 +673,63 @@ function toggleAll() {
 }
 
 function entryDetails(entry) {
-	const items = [
-		{ label: "Presenting issues", value: issueText(entry.presenting_issues) },
-		{ label: "Session details", value: entry.session_details, wide: true },
-		{ label: "Urgency level", value: entry.urgency_level },
-		{ label: "Interventions applied", value: entry.interventions_applied || entry.followup_takeaways, wide: true },
-		{ label: "Risk assessment", value: entry.risk_assessment, wide: true },
-		{ label: "Challenges experienced by the participant / scholar", value: entry.participant_challenges, wide: true },
-		{ label: "Challenges experienced by the counsellor", value: entry.counsellor_challenges, wide: true },
-		{ label: "Challenges or setbacks", value: entry.followup_challenges, wide: true },
-		{ label: "Referrals made", value: entry.referrals_made, wide: true },
-		{ label: "Follow-up needed", value: entry.needs_follow_up },
-		{ label: "Follow-up plan", value: entry.follow_up_plan, wide: true },
-		{ label: "Mode of counselling", value: entry.mode_of_contact },
-		{ label: "Issue subclassifications", value: entry.issue_subclassifications, wide: true },
-		{ label: "Did the PSS session adequately address the identified concerns at this time?", value: entry.pss_adequately_addressed },
-		{ label: "Client wellbeing", value: entry.followup_wellbeing_rating },
-		{ label: "Stress frequency", value: entry.followup_stress_frequency },
-		{ label: "New presenting issues?", value: entry.followup_new_presenting_issues },
-		{ label: "New issues or stressors?", value: entry.followup_new_issues_present },
-		{ label: "New issues or stressors", value: entry.followup_new_issues, wide: true },
-		{ label: "Evident changes?", value: entry.followup_evident_changes_present },
-		{ label: "Evident changes", value: entry.followup_evident_changes, wide: true },
-		{ label: "Goals or issues discussed last time", value: entry.followup_goals_discussed, wide: true },
-		{ label: "Progress on previous goals", value: entry.progress_previous_goals, wide: true },
-		{ label: "Coping skills or supports", value: entry.followup_coping_support, wide: true },
-		{ label: "Effectiveness of supports", value: entry.followup_support_effectiveness, wide: true },
-		{ label: "Additional support needed", value: entry.followup_additional_support, wide: true },
-		{ label: "Mood and affect", value: entry.followup_mood_affect },
-		{ label: "Other mood or affect", value: entry.followup_mood_other, wide: true },
-		{ label: "Engagement level", value: entry.followup_engagement_level },
-		{ label: "Risk concerns", value: entry.followup_risk_concerns },
-		{ label: "Counsellor observations", value: entry.counsellor_observations, wide: true },
-		{ label: "Recommendations", value: entry.followup_recommendations, wide: true },
-		{ label: "Focus for next session", value: entry.next_session_focus, wide: true },
-		{ label: "Follow-up action", value: entry.followup_action, wide: true },
-	]
-	return items.map((item) => ({ ...item, value: displaySessionValue(item.value) })).filter((item) => item.value)
+	const rows = entry.session_type === "Group Session"
+		? [["Group session details", entry.session_details, true], ["PSS session addressed identified concerns?", entry.pss_adequately_addressed]]
+		: entry.session_type === "Follow-Up"
+			? [
+				["Mode of counseling", entry.mode_of_contact],
+				["How the client has been feeling since the last session", entry.session_details, true],
+				["Current wellbeing", entry.followup_wellbeing_rating],
+				["Recent stress frequency", entry.followup_stress_frequency],
+				["Goals or issues discussed last time", entry.followup_goals_discussed],
+				["Progress or changes", entry.progress_previous_goals],
+				["Challenges or setbacks", entry.followup_challenges, true],
+				["Any new issues or stressors?", entry.followup_new_issues_present],
+				...(entry.followup_new_issues_present === "Yes" ? [["New issues or stressors", entry.followup_new_issues, true]] : []),
+				["Any evident changes?", entry.followup_evident_changes_present],
+				...(entry.followup_evident_changes_present === "Yes" ? [["Evident changes", entry.followup_evident_changes, true]] : []),
+				["Coping skills or supports", entry.followup_coping_support],
+				["Effectiveness", entry.followup_support_effectiveness],
+				["Additional support needed", entry.followup_additional_support],
+				["Mood and affect", [entry.followup_mood_affect, entry.followup_mood_other].filter(Boolean).join(" — ")],
+				["Engagement level", entry.followup_engagement_level],
+				["Risk concerns", entry.followup_risk_concerns],
+				["Are there any new presenting issues?", entry.followup_new_presenting_issues],
+				...(entry.followup_new_presenting_issues === "Yes" ? [["Presenting issues", issueText(entry.presenting_issues)]] : []),
+				...(entry.other_presenting_issue ? [["Other presenting issue", entry.other_presenting_issue, true]] : []),
+				["Urgency level", entry.urgency_level],
+				["Risk assessment", entry.risk_assessment, true],
+				["Follow-up needed", entry.needs_follow_up],
+				["Follow-up plan", entry.follow_up_plan, true],
+				["Next follow-up date", entry.next_follow_up_date],
+				["Recommendations", entry.followup_recommendations],
+				["Key takeaways or interventions used today", entry.followup_takeaways, true],
+				["Referrals made", entry.referrals_made],
+				["Linkage to", linkageText(entry.linkages, entry.linkage_other)],
+				["Linkage description", entry.linkage_description, true],
+				["Linkage comments", entry.linkage_comments, true],
+				["Focus for next session", entry.next_session_focus],
+				["Follow-up action", entry.followup_action],
+				["PSS session addressed identified concerns?", entry.pss_adequately_addressed],
+			]
+			: [
+				["Presenting issues", issueText(entry.presenting_issues)],
+				...(entry.other_presenting_issue || entry.issue_subclassifications ? [["Other presenting issue", entry.other_presenting_issue || entry.issue_subclassifications, true]] : []),
+				["Session details", entry.session_details, true],
+				["Interventions applied", entry.interventions_applied],
+				["Challenges experienced by the participant / scholar", entry.participant_challenges, true],
+				["Challenges experienced by the counsellor", entry.counsellor_challenges, true],
+				["Linkage to", linkageText(entry.linkages, entry.linkage_other)],
+				["Linkage description", entry.linkage_description, true],
+				["Linkage comments", entry.linkage_comments, true],
+				["Urgency level", entry.urgency_level],
+				["Risk assessment", entry.risk_assessment, true],
+				["PSS session addressed identified concerns?", entry.pss_adequately_addressed],
+				["Follow-up needed", entry.needs_follow_up],
+				["Follow-up plan", entry.follow_up_plan, true],
+				["Next follow-up date", entry.next_follow_up_date],
+			]
+	return rows.map(([label, value, wide]) => ({ label, value: displaySessionValue(value), wide })).filter((item) => item.value)
 }
 
 function displaySessionValue(value) {
