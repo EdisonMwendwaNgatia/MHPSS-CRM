@@ -111,8 +111,8 @@ class BaselineSurvey(Document):
         # only when that survey is actually submitted as Completed.
         if self.consent != "Consented" or self.status != "Completed":
             return
-        if cint(self.dependants) < 0:
-            frappe.throw(_("Dependants cannot be negative."))
+        if cint(self.dependants) < 0 or cint(self.dependants) > 10:
+            frappe.throw(_("Dependants must be from 0 to 10."))
         options = {
             "wellbeing_self_rating": {"Bad", "Fair", "Good", "Very good", "Excellent"},
             "stress_frequency": {"Never", "Sometimes", "Always"},

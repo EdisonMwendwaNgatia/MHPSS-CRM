@@ -58,6 +58,7 @@ class Client(Document):
         self.check_immutable()
         self.check_code()
         self.check_values()
+        self.check_unique_phone()
         self.check_institution()
         self.check_course_programme()
         self.check_study_program()
@@ -172,6 +173,17 @@ class Client(Document):
             self.disability_type = ""
         if self.referral_source != "Other":
             self.referral_source_other = ""
+
+    def check_unique_phone(self):
+        if not self.phone_number:
+            return
+        duplicate = frappe.db.get_value(
+            "Client",
+            {"phone_number": self.phone_number, "name": ["!=", self.name or ""]},
+            "name",
+        )
+        if duplicate:
+            frappe.throw(_("This phone number is already used by another client."))
 
     def check_institution(self):
         self.check_active_master("institution", "Institution")

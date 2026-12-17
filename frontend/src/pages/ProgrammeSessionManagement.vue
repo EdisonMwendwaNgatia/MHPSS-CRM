@@ -51,7 +51,8 @@
 						<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FCE8EB] text-xs font-bold text-[#B30F2A]">{{ initials(activeCounsellor.full_name) }}</span>
 						<div class="min-w-0">
 							<p class="truncate text-sm font-semibold text-[#33353A]">{{ activeCounsellor.full_name }}</p>
-							<p class="mt-0.5 text-xs text-[#858891]">{{ allSessions.length }} appointments loaded</p>
+							<p class="mt-0.5 text-xs text-[#555860]"><strong class="font-semibold text-[#33353A]">{{ activeCounsellor.active_caseload ?? 0 }}</strong> active clients in caseload</p>
+							<p class="mt-0.5 text-[11px] text-[#858891]">{{ allSessions.length }} appointments loaded</p>
 						</div>
 						<span class="rounded-full px-2.5 py-1 text-xs font-semibold" :class="activeCounsellor.enabled ? 'bg-[#DCF3E4] text-[#146C3A]' : 'bg-[#E4E6EA] text-[#3A3F47]'">{{ activeCounsellor.enabled ? 'Active' : 'Inactive' }}</span>
 					</div>
@@ -74,6 +75,12 @@
 
 				<!-- ============ Calendar ============ -->
 				<section class="mt-5 overflow-hidden rounded-xl border border-[#E4E6EA] bg-white shadow-[0_1px_2px_rgba(20,25,35,0.03)]">
+					<button type="button" class="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-[#FCFCFD] sm:px-5" :aria-expanded="calendarExpanded" @click="calendarExpanded = !calendarExpanded">
+						<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#FCE8EB] text-[#A10E24]"><CalendarDays :size="19" /></span>
+						<span class="min-w-0 flex-1"><span class="block text-sm font-semibold text-[#2B2F36]">Appointment calendar</span><span class="mt-0.5 block text-xs text-[#737780]">{{ calendarExpanded ? `${visibleCalendarEvents.length} appointments in view · Hide calendar` : 'Show weekly or monthly calendar' }}</span></span>
+						<ChevronDown :size="17" class="shrink-0 text-[#737780] transition-transform" :class="calendarExpanded ? 'rotate-180' : ''" />
+					</button>
+					<div v-if="calendarExpanded">
 					<!-- Toolbar -->
 					<div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECEDEF] px-4 py-3 sm:px-5">
 						<div class="flex flex-wrap items-center gap-2">
@@ -165,6 +172,7 @@
 							<button v-for="event in overdueEvents" :key="event.name" type="button" class="flex items-center justify-between gap-3 rounded-lg border border-[#F0C8CE] bg-[#FFF6F7] p-3 text-left hover:bg-[#FFF1F3]" @click="openCalendarEvent(event)"><span class="min-w-0"><span class="block truncate text-sm font-semibold text-[#33353A]">{{ event.scholar_code }} · {{ event.counsellor }}</span><span class="mt-1 block text-xs text-[#737780]">Was scheduled {{ dateTime(event.start) }} · {{ event.session_type }}</span></span><SlidersHorizontal :size="15" class="shrink-0 text-[#A10E24]" /></button>
 						</div>
 						<p v-else class="text-sm text-[#737780]">No overdue scheduled appointments in this period.</p>
+					</div>
 					</div>
 				</section>
 
@@ -404,6 +412,7 @@ const calViews = [
 	{ key: "month", label: "Month", icon: CalendarRange },
 ]
 const calView = ref("week")
+const calendarExpanded = ref(true)
 const anchor = ref(startOfDay(new Date()))
 const showWeekends = ref(true)
 const rowH = 64

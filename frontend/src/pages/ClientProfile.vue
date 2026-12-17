@@ -293,7 +293,7 @@ const detailGroups = computed(() => [
 			{ label: "Gender", value: c.value.gender },
 			{ label: "Refugee status", value: yes(c.value.refugee_status) },
 			{ label: "Has a disability?", value: yes(c.value.disability_status) || "Not filled" },
-			{ label: "Disability type", value: isTrueValue(c.value.disability_status) ? c.value.disability_type || "Not filled" : c.value.disability_status === false || c.value.disability_status === 0 || c.value.disability_status === "0" || c.value.disability_status === "No" ? "Not applicable" : "Not filled", wide: true },
+			...(isTrueValue(c.value.disability_status) ? [{ label: "Disability type", value: c.value.disability_type || "Not filled", wide: true }] : []),
 		],
 	},
 	{
@@ -340,7 +340,7 @@ const survey = computed(() => {
 		["When you feel stressed or upset, which best describes how you usually cope?", x.coping_behaviour],
 		["What other coping mechanism do you use?", x.coping_behaviour_other],
 		["Have you ever participated in a Mental Health and Psychosocial support session before?", x.prior_mhpss_participation],
-		["9. If yes, how would you describe the experience?", x.prior_mhpss_participation === "No" ? "Not applicable" : x.prior_mhpss_experience],
+		...(x.prior_mhpss_participation === "No" ? [] : [["9. If yes, how would you describe the experience?", x.prior_mhpss_experience]]),
 		["Would you be interested in receiving MHPSS support during the programme?", yes(x.interest_in_support)],
 		["What type of support would be most helpful to you?", x.preferred_support_type],
 		["Would you be willing to take part in voluntary follow-up during the programme?", yes(x.willingness_for_followup)],

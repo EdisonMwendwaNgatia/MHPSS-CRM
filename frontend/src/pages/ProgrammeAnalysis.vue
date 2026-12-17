@@ -199,13 +199,35 @@
 
 						<!-- ============ SESSIONS ============ -->
 						<template v-if="s.key === 'sessions'">
-							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
 								<div v-for="kpi in sessionKpis" :key="kpi.label" class="kpi">
 									<div class="kpi-head"><span class="kpi-label">{{ kpi.label }}</span><span class="kpi-icon" :class="kpi.tone"><component :is="kpi.icon" :size="18" /></span></div>
 									<strong class="kpi-value">{{ kpi.value }}</strong>
 									<span v-if="kpi.hint" class="kpi-hint">{{ kpi.hint }}</span>
 								</div>
 							</div>
+							<article class="viz-card mt-4">
+								<header class="card-head">
+									<div><h3 class="text-sm font-semibold">Scholars and sessions</h3><p class="mt-0.5 text-xs text-[#858891]">Completed sessions by scholar, including follow-ups</p></div>
+									<span v-if="scholarSessionRows.length" class="chip">{{ scholarSessionRows.length }} scholars</span>
+								</header>
+								<div class="px-5 pb-5">
+									<div class="max-h-96 overflow-auto rounded-lg border border-[#E4E6EA]">
+										<table class="w-full table-fixed text-sm">
+											<thead><tr class="text-[11px] font-semibold uppercase tracking-wide text-[#555860]"><th class="sticky top-0 w-2/5 border-b border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-left">Scholar</th><th class="sticky top-0 w-1/5 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-left">Participant code</th><th class="sticky top-0 w-1/5 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Sessions</th><th class="sticky top-0 w-1/5 border-b border-l border-[#E4E6EA] bg-[#F4F5F7] px-4 py-3 text-center">Follow-ups</th></tr></thead>
+											<tbody>
+												<tr v-for="row in scholarSessionRows" :key="row.client_id" class="row-hover">
+													<td class="border-b border-[#ECEDEF] px-4 py-3 font-medium text-[#33353A]"><router-link :to="{ name: 'ProgrammeClientDetail', params: { name: row.client_id }, query: { tab: 'history' } }" class="block truncate text-[#A10E24] hover:underline" :title="row.full_name">{{ row.full_name }}</router-link></td>
+													<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-[#555860]">{{ row.scholar_code }}</td>
+													<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.sessions }}</td>
+													<td class="border-b border-l border-[#ECEDEF] px-4 py-3 text-center font-semibold tabular-nums text-[#25272B]">{{ row.followup_sessions }}</td>
+												</tr>
+												<tr v-if="!scholarSessionRows.length"><td colspan="4" class="px-4 py-8 text-center text-sm text-[#858891]">No scholar sessions recorded.</td></tr>
+											</tbody>
+										</table>
+									</div>
+								</div>
+							</article>
 
 							<div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 								<!-- Line chart -->
@@ -1009,6 +1031,7 @@ const modeRows = computed(() => {
 	].filter((row) => row.count)
 })
 const counsellorRows = computed(() => sessionsData.value.by_counsellor || [])
+const scholarSessionRows = computed(() => sessionsData.value.by_scholar || [])
 const maxCounsellorClients = computed(() => Math.max(1, ...counsellorRows.value.map((row) => row.clients)))
 const maxCounsellorSessions = computed(() => Math.max(1, ...counsellorRows.value.map((row) => row.sessions || 0)))
 const avgCasesPerCounsellor = computed(() => {
@@ -1030,7 +1053,8 @@ const sessionKpis = computed(() => {
 	const total = s.completed_sessions || 0
 	const scholars = s.clients_served || 0
 	return [
-		{ value: total, label: "Cumulative sessions", icon: ClipboardCheck, tone: TONE.green, hint: "Completed records" },
+		{ value: total, label: "Total sessions", icon: ClipboardCheck, tone: TONE.green, hint: "Completed records" },
+		{ value: s.followup_sessions || 0, label: "Follow-up sessions", icon: Repeat, tone: TONE.amber, hint: "Completed follow-up records" },
 		{ value: scholars, label: "Scholars supported", icon: Users, tone: TONE.red, hint: "Received at least one session" },
 		{ value: scholars ? (total / scholars).toFixed(1) : "0.0", label: "Avg sessions per scholar", icon: Repeat, tone: TONE.amber, hint: "Sessions ÷ scholars" },
 		{ value: `${pct(virtualTotal.value, total)}%`, label: "Virtual sessions", icon: Monitor, tone: TONE.blue, hint: `${virtualTotal.value} of ${total} sessions` },

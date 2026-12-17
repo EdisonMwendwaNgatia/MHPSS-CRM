@@ -157,7 +157,7 @@
 										<p v-if="fieldErrors.marital_status" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.marital_status }}</p>
 										<FormControl label="Do you have a child or children?" type="select" :options="YES_NO" v-model="form.has_children" @update:model-value="syncChildrenAnswer" />
 										<template v-if="form.has_children === 'Yes'">
-											<FormControl label="How many children do you have?" type="number" v-model="form.number_of_children" @update:model-value="syncChildCount" />
+											<FormControl label="How many children do you have?" type="number" :min="0" :max="50" step="1" v-model="form.number_of_children" @update:model-value="syncChildCount" />
 											<p v-if="fieldErrors.number_of_children" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.number_of_children }}</p>
 											<fieldset v-if="childAgeFields.length" class="space-y-4 rounded-xl border border-[#E4E6EA] bg-[#FAFAFB] p-4">
 												<legend class="px-1.5 text-sm font-semibold text-[#2B2F36]">Child details</legend>
@@ -174,7 +174,7 @@
 										<FormControl label="Family status" type="select" :options="FAMILY_STATUS" v-model="form.family_status" />
 										<FormControl label="Have you been abandoned or neglected by your family?" type="select" :options="YES_NO" v-model="form.family_abandonment_neglect" />
 										<FormControl label="Have you been a victim of domestic abuse?" type="select" :options="YES_NO" v-model="form.domestic_abuse_victim" />
-										<FormControl label="How many people depend on you for financial or other support?" type="number" v-model="form.dependants" />
+										<FormControl label="How many people depend on you for financial or other support?" type="number" :min="0" :max="10" step="1" v-model="form.dependants" />
 										<p v-if="fieldErrors.dependants" class="-mt-4 text-xs text-[#A10E24]" role="alert">{{ fieldErrors.dependants }}</p>
 									</div>
 
@@ -457,7 +457,7 @@ function submit() {
 		if (!selectedMainConcerns.value.length) fieldErrors.main_concerns = "Select at least one concern."
 		if (!selectedCopingBehaviours.value.length) fieldErrors.coping_behaviour = "Select at least one coping option."
 		if (form.has_children === "Yes") {
-			if (!Number.isInteger(Number(form.number_of_children)) || Number(form.number_of_children) < 1 || Number(form.number_of_children) > 50) fieldErrors.number_of_children = "Enter a whole number from 1 to 50."
+			if (!Number.isInteger(Number(form.number_of_children)) || Number(form.number_of_children) < 0 || Number(form.number_of_children) > 50) fieldErrors.number_of_children = "Enter a whole number from 0 to 50."
 			else childAges.value.forEach((age, index) => {
 				if (age === "" || age === null || age === undefined || !Number.isInteger(Number(age)) || Number(age) < 0) fieldErrors[`child_age_${index + 1}`] = "Enter a whole number of 0 or more."
 			})
@@ -468,7 +468,7 @@ function submit() {
 			return
 		}
 		if (!RATINGS.some((option) => option.value === form.wellbeing_self_rating && option.value)) { fieldErrors.wellbeing_self_rating = "Choose a wellbeing rating."; step.value = 3; formError.value = "Correct the highlighted answer."; return }
-		if (form.dependants !== "" && (!Number.isInteger(Number(form.dependants)) || Number(form.dependants) < 0)) { fieldErrors.dependants = "Enter a whole number of zero or more."; step.value = 2; formError.value = "Correct the highlighted answer."; return }
+		if (form.dependants !== "" && (!Number.isInteger(Number(form.dependants)) || Number(form.dependants) < 0 || Number(form.dependants) > 10)) { fieldErrors.dependants = "Enter a whole number from 0 to 10."; step.value = 2; formError.value = "Correct the highlighted answer."; return }
 		const textFields = ["main_concerns", "main_concerns_other", "coping_behaviour_other", "exposure_details", "future_goals", "additional_support_needs", "prior_mhpss_experience"]
 		const tooLong = textFields.find((key) => String(form[key] || "").length > 2000)
 		if (tooLong) { fieldErrors[tooLong] = "Keep this answer to 2000 characters or fewer."; step.value = sectionForField(tooLong); formError.value = "Correct the highlighted answer."; return }

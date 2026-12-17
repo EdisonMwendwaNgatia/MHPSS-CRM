@@ -167,10 +167,10 @@ def _validate_answers(data):
             number_of_children = int(data.get("number_of_children"))
         except (TypeError, ValueError):
             frappe.throw(_("Enter the number of children."))
-        if number_of_children < 1 or number_of_children > 50:
-            frappe.throw(_("The number of children must be from 1 to 50."))
+        if number_of_children < 0 or number_of_children > 50:
+            frappe.throw(_("The number of children must be from 0 to 50."))
         raw_ages = data.get("children_ages") or ""
-        ages = raw_ages if isinstance(raw_ages, list) else str(raw_ages).split(",")
+        ages = raw_ages if isinstance(raw_ages, list) else str(raw_ages).split(",") if str(raw_ages).strip() else []
         ages = [str(age).strip() for age in ages]
         if len(ages) != number_of_children or any(not age.isdigit() for age in ages):
             frappe.throw(_("Enter a whole-number age for each child, including 0 for children under 1 year."))
@@ -184,8 +184,8 @@ def _validate_answers(data):
         dependants = int(dependants or 0)
     except (TypeError, ValueError):
         frappe.throw(_("Dependants must be a whole number."))
-    if dependants < 0:
-        frappe.throw(_("Dependants cannot be negative."))
+    if dependants < 0 or dependants > 10:
+        frappe.throw(_("Dependants must be a whole number from 0 to 10."))
     cleaned["dependants"] = dependants
     for key in LONG_FIELDS:
         value = str(data.get(key) or "").strip()

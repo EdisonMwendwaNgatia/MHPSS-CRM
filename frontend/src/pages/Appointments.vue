@@ -8,6 +8,9 @@
           <h1 class="mt-1 text-2xl font-semibold leading-8 sm:text-[28px]">Appointments</h1>
           <p class="mt-0.5 text-[13px] text-[#5B616B]">View appointments by period, status, or date</p>
         </div>
+        <router-link :to="{ name: 'AppointmentNew' }" class="inline-flex items-center gap-2 rounded-lg bg-[#C8102E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#A10E24]">
+          <CalendarPlus :size="16" /> Book appointment
+        </router-link>
       </div>
 
       <!-- Overdue alert -->
@@ -213,7 +216,7 @@ import { createResource } from "frappe-ui"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { RouterLink, useRoute } from "vue-router"
 import {
-	AlertCircle, CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
+	AlertCircle, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
 	ClipboardList, Loader2, MapPin, Pencil, Share2, XCircle,
 } from "lucide-vue-next"
 import { apptLabel, apptTheme, dayKey, fmtDate, fmtTime } from "../data/format"

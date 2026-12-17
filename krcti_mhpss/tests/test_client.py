@@ -44,6 +44,21 @@ class TestClient(BaseCase):
             frappe.get_doc(client_data("TEST-010")).insert()
         self.assertIn(first, str(admin.exception))
 
+    def test_phone_number_must_be_unique_across_clients(self):
+        first = self.client(self.ann, "TEST-PHONE-1", phone_number="+254 712 345 678")
+        with self.assertRaises(frappe.ValidationError) as duplicate:
+            frappe.get_doc(client_data("TEST-PHONE-2", phone_number="0712-345-678")).insert()
+        self.assertIn("already used by another client", str(duplicate.exception))
+
+        second = self.client(self.ben, "TEST-PHONE-3", phone_number="0700 000 002")
+        second.phone_number = "+254 712 345 678"
+        with self.assertRaises(frappe.ValidationError) as update_duplicate:
+            second.save()
+        self.assertIn("already used by another client", str(update_duplicate.exception))
+
+        first.phone_number = "0712 345 678"
+        first.save()  # A client can retain their own normalized number.
+
     def test_clients_are_found_by_code_name_phone_and_institution(self):
         name = self.client(self.ann, "TEST-020", full_name="Zuri Searchable", institution="Searchable College",
                            phone_number="+254 712 345 678").name

@@ -25,6 +25,21 @@
 						</span>
 					</label>
 
+					<label class="block lg:w-64">
+						<span class="mb-1.5 block text-xs font-semibold text-[#555860]">Counsellor</span>
+						<div class="relative" data-counsellor-filter>
+							<button type="button" class="flex h-11 w-full items-center justify-between rounded-lg border border-[#D9DBE0] bg-white px-3.5 text-left text-sm font-medium text-[#33353A] shadow-[0_1px_2px_rgba(20,25,35,0.03)] outline-none transition hover:border-[#BFC2C8] focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/10" :aria-expanded="counsellorMenuOpen" aria-haspopup="listbox" aria-label="Filter clients by counsellor" @click="counsellorMenuOpen = !counsellorMenuOpen" @keydown.esc="counsellorMenuOpen = false">
+								<span class="truncate">{{ selectedCounsellorLabel }}</span>
+								<ChevronDown :size="16" class="shrink-0 text-[#737780] transition-transform" :class="counsellorMenuOpen ? 'rotate-180' : ''" />
+							</button>
+							<div v-if="counsellorMenuOpen" class="absolute left-0 right-0 z-20 mt-2 overflow-hidden rounded-xl border border-[#E4E6EA] bg-white p-1.5 shadow-[0_12px_30px_rgba(31,35,45,0.14)]" role="listbox" aria-label="Filter clients by counsellor">
+								<button v-for="option in counsellorOptions" :key="option.value" type="button" role="option" :aria-selected="counsellor === option.value" class="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition" :class="counsellor === option.value ? 'bg-[#FCE8EB] font-semibold text-[#A10E24]' : 'text-[#44474E] hover:bg-[#F7F7F8]'" @click="chooseCounsellor(option.value)">
+									{{ option.label }}<Check v-if="counsellor === option.value" :size="16" class="text-[#C8102E]" />
+								</button>
+							</div>
+						</div>
+					</label>
+
 					<div>
 						<span class="mb-1.5 block text-xs font-semibold text-[#555860]">Case status</span>
 						<div class="inline-flex w-full rounded-lg bg-[#F4F5F7] p-1 lg:w-auto" role="group" aria-label="Filter by case status">
@@ -40,12 +55,12 @@
 
 			<!-- Clients -->
 			<section class="mt-5 overflow-hidden rounded-xl border border-[#E4E6EA] bg-white shadow-[0_1px_2px_rgba(20,25,35,0.03)]">
-				<ResultListHeader :title="searching ? 'Search results' : selectedStatus.label" :description="resultDescription" :count="totalClients" :count-label="searching ? 'found' : 'total'" :loading="clients.loading && !!clientList.length" />
+				<ResultListHeader :title="hasClientFilters ? 'Filtered clients' : selectedStatus.label" :description="resultDescription" :count="totalClients" :count-label="hasClientFilters ? 'found' : 'total'" :loading="clients.loading && !!clientList.length" />
 
 				<div v-if="clients.loading && !clientList.length" class="px-5 py-10"><PageLoader /></div>
 
-				<EmptyState v-else-if="!clientList.length" :icon="UsersRound" :title="searching ? 'No matching clients' : 'No clients found'" :description="searching ? 'Try another participant code, client name, phone number or institution.' : 'Register a client to add them to this programme.'">
-					<router-link v-if="!searching" :to="{ name: 'ProgrammeClientNew' }" class="btn btn-primary"><UserRoundPlus :size="16" /> Register client</router-link>
+				<EmptyState v-else-if="!clientList.length" :icon="UsersRound" :title="hasClientFilters ? 'No matching clients' : 'No clients found'" :description="hasClientFilters ? 'Change or clear the search and filters to see clients.' : 'Register a client to add them to this programme.'">
+					<router-link v-if="!hasClientFilters" :to="{ name: 'ProgrammeClientNew' }" class="btn btn-primary"><UserRoundPlus :size="16" /> Register client</router-link>
 				</EmptyState>
 
 				<div v-else class="overflow-x-auto">
@@ -144,7 +159,7 @@
 import { createResource } from "frappe-ui"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
-import { ArrowRight, Clock, Eye, Lock, LoaderCircle, Search, ShieldCheck, UserRoundPlus, UsersRound, X } from "lucide-vue-next"
+import { ArrowRight, Check, ChevronDown, Clock, Eye, Lock, LoaderCircle, Search, ShieldCheck, UserRoundPlus, UsersRound, X } from "lucide-vue-next"
 import ActionButton from "../components/ActionButton.vue"
 import { caseTheme } from "../data/format"
 import EmptyState from "../components/EmptyState.vue"
@@ -154,6 +169,19 @@ const term = ref("")
 const route = useRoute()
 const cohort = ref(["1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(route.query.cohort) ? route.query.cohort : "")
 const status = ref(["Active", "Closed", ""].includes(route.query.status) ? route.query.status : cohort.value ? "" : "Active")
+const counsellor = ref("")
+const counsellorMenuOpen = ref(false)
+const counsellors = createResource({ url: "krcti_mhpss.api.oversight.programme_counsellors", auto: true })
+const counsellorOptions = computed(() => [
+	{ label: "All counsellors", value: "" },
+	{ label: "Unassigned", value: "unassigned" },
+	...(counsellors.data || []).map((person) => ({ label: person.full_name || person.name, value: person.name })),
+])
+const selectedCounsellorLabel = computed(() => counsellorOptions.value.find((option) => option.value === counsellor.value)?.label || "All counsellors")
+function chooseCounsellor(value) {
+	counsellor.value = value
+	counsellorMenuOpen.value = false
+}
 
 const statusOptions = [
 	{ label: "Active", value: "Active" },
@@ -164,24 +192,35 @@ const statusOptions = [
 const clientRows = ref([])
 const totalClients = ref(0)
 let appendResults = false
+let requestVersion = 0
+let requestedVersion = 0
 const clients = createResource({
 	url: "krcti_mhpss.api.oversight.programme_clients",
 	onSuccess(result) {
-		clientRows.value = appendResults ? [...clientRows.value, ...(result.clients || [])] : (result.clients || [])
+		if (requestedVersion !== requestVersion) return
+		if (appendResults) {
+			const rowsByName = new Map(clientRows.value.map((row) => [row.name, row]))
+			for (const row of result.clients || []) rowsByName.set(row.name, row)
+			clientRows.value = [...rowsByName.values()]
+		} else {
+			clientRows.value = result.clients || []
+		}
 		totalClients.value = result.total || 0
 		appendResults = false
 	},
 })
 
 const searching = computed(() => term.value.trim().length > 0)
+const hasClientFilters = computed(() => searching.value || Boolean(cohort.value) || Boolean(counsellor.value))
 const clientList = computed(() => clientRows.value)
 const selectedStatus = computed(() => statusOptions.find((opt) => opt.value === status.value) || statusOptions[0])
 
 const resultDescription = computed(() => {
 	const scope = cohort.value ? ` in Cohort ${cohort.value}` : ""
-	if (searching.value) return `Matching “${term.value.trim()}”${scope}`
-	if (status.value === "Active") return `Showing all active cases, including clients awaiting follow-up${scope}`
-	return `Showing clients${status.value ? ` with ${status.value.toLowerCase()} cases` : " across all case statuses"}${scope}`
+	const owner = counsellor.value === "unassigned" ? " · Unassigned" : counsellor.value ? ` · ${counsellors.data?.find((person) => person.name === counsellor.value)?.full_name || "Selected counsellor"}` : ""
+	if (searching.value) return `Matching “${term.value.trim()}”${scope}${owner}`
+	if (status.value === "Active") return `Showing all active cases, including clients awaiting follow-up${scope}${owner}`
+	return `Showing clients${status.value ? ` with ${status.value.toLowerCase()} cases` : " across all case statuses"}${scope}${owner}`
 })
 
 const initials = (name) => (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase()
@@ -193,16 +232,18 @@ const chooseStatus = (val) => { status.value = val }
 let debounceTimer = null
 function fetchClients(append = false) {
 	appendResults = append === true
+	requestedVersion = appendResults ? requestVersion : ++requestVersion
 	clients.submit({
 		search: term.value.trim() || undefined,
 		status: status.value || undefined,
 		cohort: cohort.value || undefined,
+		counsellor: counsellor.value || undefined,
 		start: appendResults ? clientRows.value.length : 0,
 		page_length: 100,
 	})
 }
 
-watch([term, status, cohort], () => {
+watch([term, status, cohort, counsellor], () => {
 	clearTimeout(debounceTimer)
 	debounceTimer = setTimeout(() => fetchClients(), 250)
 })
@@ -223,8 +264,17 @@ function clearCohort() {
 	route.replace({ query })
 }
 
-onBeforeUnmount(() => clearTimeout(debounceTimer))
-onMounted(() => fetchClients())
+function onOutsideClick(event) {
+	if (!event.target.closest("[data-counsellor-filter]")) counsellorMenuOpen.value = false
+}
+onBeforeUnmount(() => {
+	clearTimeout(debounceTimer)
+	document.removeEventListener("click", onOutsideClick)
+})
+onMounted(() => {
+	document.addEventListener("click", onOutsideClick)
+	fetchClients()
+})
 </script>
 
 <style scoped>

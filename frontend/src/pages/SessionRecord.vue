@@ -115,17 +115,6 @@
 										</div>
 									</div>
 
-									<template v-if="selectedSession.session_type === 'Follow-Up'">
-										<div v-for="group in followupGroups(selectedSession)" :key="group.title" class="rounded-xl border border-[#E4E6EA] p-4">
-											<h3 class="text-sm font-semibold text-[#25272B]">{{ group.title }}</h3>
-											<div class="mt-3 grid gap-3 sm:grid-cols-2">
-												<div v-for="[label, value] in group.rows" :key="label" class="rounded-lg border border-[#ECEDEF] bg-[#FAFAFB] p-4">
-													<span class="block text-[11px] font-semibold uppercase tracking-wide text-[#858891]">{{ label }}</span>
-													<span class="fact-value mt-1.5 block text-sm font-medium text-[#2B2F36]">{{ value || 'Not recorded' }}</span>
-												</div>
-											</div>
-										</div>
-									</template>
 								</template>
 
 								<!-- Scheduled / cancelled session: status panel -->
@@ -206,18 +195,6 @@
 														<span class="fact-value mt-1 block text-sm font-medium text-[#2B2F36]">{{ value || 'Not recorded' }}</span>
 													</div>
 												</div>
-
-												<template v-if="item.session_type === 'Follow-Up'">
-													<div v-for="group in followupGroups(item)" :key="group.title" class="rounded-xl border border-[#E4E6EA] p-4">
-														<h3 class="text-sm font-semibold text-[#2B2F36]">{{ group.title }}</h3>
-														<div class="mt-3 grid gap-3 sm:grid-cols-2">
-															<div v-for="[label, value] in group.rows" :key="label" class="rounded-lg bg-[#F4F5F7] p-4">
-																<span class="block text-xs text-[#5B616B]">{{ label }}</span>
-																<span class="fact-value mt-1 block text-sm font-medium text-[#2B2F36]">{{ value || 'Not recorded' }}</span>
-															</div>
-														</div>
-													</div>
-												</template>
 
 												<div v-if="item.audio_recording" class="rounded-lg bg-[#F4F5F7] p-4">
 													<span class="mb-2 block text-xs text-[#5B616B]">Session audio</span>
@@ -745,34 +722,50 @@ const facts = (item) => item.session_type === "Group Session"
 	? [["Group session details", item.session_details, true], ["PSS session addressed identified concerns?", item.pss_adequately_addressed]]
 	: item.session_type === "Follow-Up"
 	? [
-		["Presenting issues", presentingText(item.presenting_issues)],
-		["How the client has been feeling since the last session", item.session_details, true],
-		["Urgency level", item.urgency_level],
-		["Key takeaways or interventions", item.followup_takeaways, true],
-		["Risk assessment", item.risk_assessment, true],
-		["Challenges or setbacks", item.followup_challenges, true],
-		["Referrals made", item.referrals_made],
-		["Follow-up needed", item.needs_follow_up],
-		["Follow-up plan", item.follow_up_plan, true],
-		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
 		["Mode of counseling", item.mode_of_contact],
+		["How the client has been feeling since the last session", item.session_details, true],
 		["Current wellbeing", item.followup_wellbeing_rating],
 		["Recent stress frequency", item.followup_stress_frequency],
+		["Goals or issues discussed last time", item.followup_goals_discussed],
+		["Progress or changes", item.progress_previous_goals],
+		["Challenges or setbacks", item.followup_challenges, true],
+		["Any new issues or stressors?", item.followup_new_issues_present],
+		...(item.followup_new_issues_present === "Yes" ? [["New issues or stressors", item.followup_new_issues, true]] : []),
+		["Any evident changes?", item.followup_evident_changes_present],
+		...(item.followup_evident_changes_present === "Yes" ? [["Evident changes", item.followup_evident_changes, true]] : []),
+		["Coping skills or supports", item.followup_coping_support],
+		["Effectiveness", item.followup_support_effectiveness],
+		["Additional support needed", item.followup_additional_support],
+		["Mood and affect", [item.followup_mood_affect, item.followup_mood_other].filter(Boolean).join(" — ")],
+		["Engagement level", item.followup_engagement_level],
+		["Risk concerns", item.followup_risk_concerns],
+		["Are there any new presenting issues?", item.followup_new_presenting_issues],
+		...(item.followup_new_presenting_issues === "Yes" ? [["Presenting issues", presentingText(item.presenting_issues)]] : []),
 		["Issue subclassifications", item.issue_subclassifications],
+		["Urgency level", item.urgency_level],
+		["Risk assessment", item.risk_assessment, true],
+		["Follow-up needed", item.needs_follow_up],
+		["Follow-up plan", item.follow_up_plan, true],
+		["Recommendations", item.followup_recommendations],
+		["Key takeaways or interventions used today", item.followup_takeaways, true],
+		["Referrals made", item.referrals_made],
+		["Focus for next session", item.next_session_focus],
+		["Follow-up action", item.followup_action],
+		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
 	]
 	: [
 		["Presenting issues", presentingText(item.presenting_issues)],
+		["Issue subclassifications", item.issue_subclassifications],
 		["Session details", item.session_details, true],
-		["Urgency level", item.urgency_level],
-		["Interventions applied", item.interventions_applied],
-		["Risk assessment", item.risk_assessment],
 		["Challenges experienced by the participant / scholar", item.participant_challenges, true],
 		["Challenges experienced by the counsellor", item.counsellor_challenges, true],
+		["Interventions applied", item.interventions_applied],
 		["Referrals made", item.referrals_made],
+		["Urgency level", item.urgency_level],
+		["Risk assessment", item.risk_assessment, true],
+		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
 		["Follow-up needed", item.needs_follow_up],
 		["Follow-up plan", item.follow_up_plan, true],
-		["PSS session addressed identified concerns?", item.pss_adequately_addressed],
-		["Issue subclassifications", item.issue_subclassifications],
 	]
 
 const followupGroups = (item) => [

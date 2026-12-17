@@ -119,7 +119,7 @@ def _activity_scope_log(row, scope):
 
 
 @frappe.whitelist()
-def programme_clients(search=None, status=None, cohort=None, start=0, page_length=50):
+def programme_clients(search=None, status=None, cohort=None, counsellor=None, start=0, page_length=50):
     require_roles(KRCTI_PM, WOC_PM)
     start, page_length = max(0, cint(start)), max(1, min(cint(page_length) or 50, 100))
     filters = {}
@@ -130,6 +130,13 @@ def programme_clients(search=None, status=None, cohort=None, start=0, page_lengt
         if cohort not in {str(number) for number in range(1, 10)}:
             frappe.throw(_("Choose a cohort from 1 to 9."))
         filters["cohort"] = cohort
+    counsellor = str(counsellor or "").strip()
+    if counsellor == "unassigned":
+        filters["assigned_counsellor"] = ["is", "not set"]
+    elif counsellor:
+        if counsellor not in _counsellor_names():
+            frappe.throw(_("Choose a counsellor in your programme."), frappe.PermissionError)
+        filters["assigned_counsellor"] = counsellor
     status = str(status or "").strip()
     if status == "Active":
         filters["case_status"] = ["!=", "Closed"]
@@ -243,9 +250,23 @@ def programme_client_detail(name=None):
 def programme_counsellors():
     require_roles(KRCTI_PM, WOC_PM)
     names = _counsellor_names()
-    return frappe.get_all("User", filters={"name": ["in", sorted(names)]},
+    rows = frappe.get_all("User", filters={"name": ["in", sorted(names)]},
         fields=["name", "full_name", "enabled", "last_login", "creation", "krcti_programme_scope"],
         order_by="full_name asc", limit=0) if names else []
+    if not rows:
+        return []
+    client_filters = {
+        "assigned_counsellor": ["in", [row.name for row in rows]],
+        "case_status": ["!=", "Closed"],
+    }
+    if _scope() == "WoC":
+        client_filters["programme_stream"] = ["in", WOC_STREAMS]
+    caseloads = {}
+    for client in frappe.get_all("Client", filters=client_filters, fields=["assigned_counsellor"], limit=0):
+        caseloads[client.assigned_counsellor] = caseloads.get(client.assigned_counsellor, 0) + 1
+    for row in rows:
+        row["active_caseload"] = caseloads.get(row.name, 0)
+    return rows
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1020,6 +1041,7 @@ def programme_analysis(tab="overview", filters=None):
     ], "client_id")
     session_analysis = {
         "completed_sessions": len(appointments),
+        "followup_sessions": sum(1 for row in appointments if row.session_type == "Follow-Up"),
         "duration_minutes": _numeric_summary(appointments, "duration_minutes"),
         "distributions": {field: _analysis_distribution(appointments, field) for field in session_fields},
         "form_completion": {field: sum(1 for row in appointments if row.get(field)) for field in narrative_fields},
@@ -1027,10 +1049,7 @@ def programme_analysis(tab="overview", filters=None):
         "by_month": _analysis_distribution([
             {"month": getdate(row.date_time).strftime("%Y-%m")} for row in appointments if row.date_time
         ], "month"),
-        "by_scholar": sorted((
-            {"client_id": client_id, "scholar_code": client_lookup.get(client_id, {}).get("scholar_code") or client_id, "sessions": count}
-            for client_id, count in sessions_by_client.items()
-        ), key=lambda row: (-row["sessions"], row["scholar_code"])),
+        "by_scholar": [],
         "by_gender": {},
         "by_institution": {},
         "by_mode": {},
@@ -1047,6 +1066,24 @@ def programme_analysis(tab="overview", filters=None):
         if row.client_id in client_lookup and client_lookup[row.client_id].institution
     ], "institution")
     session_analysis["by_mode"] = _analysis_distribution(appointments, "mode_of_contact")
+    scholar_counts = {}
+    for row in appointments:
+        if not row.client_id:
+            continue
+        info = scholar_counts.setdefault(row.client_id, {"sessions": 0, "followup_sessions": 0})
+        info["sessions"] += 1
+        if row.session_type == "Follow-Up":
+            info["followup_sessions"] += 1
+    session_analysis["by_scholar"] = sorted((
+        {
+            "client_id": client_id,
+            "full_name": client_lookup.get(client_id, {}).get("full_name") or client_id,
+            "scholar_code": client_lookup.get(client_id, {}).get("scholar_code") or client_id,
+            "sessions": info["sessions"],
+            "followup_sessions": info["followup_sessions"],
+        }
+        for client_id, info in scholar_counts.items()
+    ), key=lambda row: (-row["sessions"], row["scholar_code"]))
     frequency = {}
     for count in sessions_by_client.values():
         bucket = f"{count}+ sessions" if count >= 5 else f"{count} session{'s' if count != 1 else ''}"
