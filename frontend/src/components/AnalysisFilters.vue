@@ -388,7 +388,7 @@ function clearAll() {
 .af-inner { min-height: 0; overflow: hidden; padding: 3px; margin: -3px; }
 
 /* ---- Panel ---- */
-.af-panel { overflow: hidden; border: 1px solid #e4e6ea; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.03); }
+.af-panel { overflow: hidden; border: 1px solid #e4e6ea; border-top-color: transparent; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(20, 25, 35, 0.03); }
 .af-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ecedef; padding: 16px 20px; }
 .af-title { font-size: 16px; font-weight: 600; line-height: 24px; color: #25272b; }
 .af-sub { margin-top: 2px; font-size: 12px; color: #858891; }
